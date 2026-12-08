@@ -1,0 +1,159 @@
+{
+  "entities": {
+    "AdCampaign": {
+      "title": "AdCampaign",
+      "description": "Real sponsor or AdSense campaign managed by an admin and served inside Vote Store or post-run bonus screens.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Display headline of the ad campaign"
+        },
+        "sponsorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Advertiser or brand name"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 180,
+          "description": "Short promotional copy shown on the ad card"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video", "adsense"],
+          "description": "Creative rendering mode: image banner, HTML5 video, or Google AdSense slot"
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https?://.+)$",
+          "description": "HTTPS/HTTP image or video URL (empty for adsense)"
+        },
+        "targetUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500,
+          "pattern": "^https?://.+$",
+          "description": "Destination click-through URL for the sponsor CTA"
+        },
+        "ctaText": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30,
+          "description": "Call-to-action button label"
+        },
+        "adClient": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^(|ca-pub-[0-9]{10,20})$",
+          "description": "Google AdSense publisher ID (ca-pub-...)"
+        },
+        "adSlot": {
+          "type": "string",
+          "maxLength": 30,
+          "pattern": "^(|[0-9]{6,16})$",
+          "description": "Google AdSense ad slot numeric ID"
+        },
+        "rewardVotes": {
+          "type": "integer",
+          "description": "VOTE currency reward granted when player finishes watching the ad (50..5000)"
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Countdown watch duration in seconds before reward unlocks (3..30)"
+        },
+        "placement": {
+          "type": "string",
+          "enum": ["vote_store", "both"],
+          "description": "Where the ad campaign runs"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the ad campaign is currently live"
+        },
+        "impressions": {
+          "type": "integer",
+          "description": "Total recorded views"
+        },
+        "clicks": {
+          "type": "integer",
+          "description": "Total recorded sponsor link clicks"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of admin who created the ad"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": [
+        "title",
+        "sponsorName",
+        "description",
+        "mediaType",
+        "mediaUrl",
+        "targetUrl",
+        "ctaText",
+        "adClient",
+        "adSlot",
+        "rewardVotes",
+        "durationSec",
+        "placement",
+        "active",
+        "impressions",
+        "clicks",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin record granting ad management access",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/ads/{adId}": {
+      "schema": {
+        "$ref": "#/entities/AdCampaign"
+      },
+      "description": "Real admin-managed ad campaigns served to players."
+    },
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Authorized administrator accounts."
+    }
+  }
+}

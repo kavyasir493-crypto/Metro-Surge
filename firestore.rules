@@ -1,0 +1,188 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isPrimaryAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'arvindtomar201185@gmail.com';
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdCampaign(data) {
+      return data.keys().hasAll([
+        'title',
+        'sponsorName',
+        'description',
+        'mediaType',
+        'mediaUrl',
+        'targetUrl',
+        'ctaText',
+        'adClient',
+        'adSlot',
+        'rewardVotes',
+        'durationSec',
+        'placement',
+        'active',
+        'impressions',
+        'clicks',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title',
+        'sponsorName',
+        'description',
+        'mediaType',
+        'mediaUrl',
+        'targetUrl',
+        'ctaText',
+        'adClient',
+        'adSlot',
+        'rewardVotes',
+        'durationSec',
+        'placement',
+        'active',
+        'impressions',
+        'clicks',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+      data.sponsorName is string && data.sponsorName.size() >= 2 && data.sponsorName.size() <= 60 &&
+      data.description is string && data.description.size() >= 4 && data.description.size() <= 180 &&
+      data.mediaType in ['image', 'video', 'adsense'] &&
+      data.mediaUrl is string && data.mediaUrl.size() <= 500 &&
+      (
+        (data.mediaType == 'adsense' && data.mediaUrl.size() == 0) ||
+        (data.mediaType != 'adsense' && data.mediaUrl.size() >= 10 && data.mediaUrl.matches('^https?://.+$'))
+      ) &&
+      data.targetUrl is string && data.targetUrl.size() >= 10 && data.targetUrl.size() <= 500 &&
+      data.targetUrl.matches('^https?://.+$') &&
+      data.ctaText is string && data.ctaText.size() >= 2 && data.ctaText.size() <= 30 &&
+      data.adClient is string && data.adClient.size() <= 40 &&
+      data.adSlot is string && data.adSlot.size() <= 30 &&
+      (
+        (data.mediaType == 'adsense' && data.adClient.matches('^ca-pub-[0-9]{10,20}$') && data.adSlot.matches('^[0-9]{6,16}$')) ||
+        (data.mediaType != 'adsense' && data.adClient.size() == 0 && data.adSlot.size() == 0)
+      ) &&
+      data.rewardVotes is int && data.rewardVotes >= 50 && data.rewardVotes <= 5000 &&
+      data.durationSec is int && data.durationSec >= 3 && data.durationSec <= 30 &&
+      data.placement in ['vote_store', 'both'] &&
+      data.active is bool &&
+      data.impressions is int && data.impressions >= 0 &&
+      data.clicks is int && data.clicks >= 0 &&
+      data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    match /ads/{adId} {
+      allow get: if isValidId(adId) && ((resource != null && existing().active == true) || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+
+      allow create: if isValidId(adId) &&
+        isValidAdCampaign(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().impressions == 0 &&
+        incoming().clicks == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(adId) &&
+        isValidAdCampaign(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'sponsorName',
+              'description',
+              'mediaType',
+              'mediaUrl',
+              'targetUrl',
+              'ctaText',
+              'adClient',
+              'adSlot',
+              'rewardVotes',
+              'durationSec',
+              'placement',
+              'active',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isVerifiedUser() &&
+            existing().active == true &&
+            incoming().impressions == existing().impressions + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['impressions', 'updatedAt'])
+          ) ||
+          (
+            isVerifiedUser() &&
+            existing().active == true &&
+            incoming().clicks == existing().clicks + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['clicks', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(adId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isPrimaryAdmin());
+      allow list: if isPrimaryAdmin();
+      allow create: if isValidId(uid) &&
+        isValidAdminUser(incoming()) &&
+        isPrimaryAdmin() &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(uid) &&
+        isValidAdminUser(incoming()) &&
+        isPrimaryAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isValidId(uid) && isPrimaryAdmin();
+    }
+  }
+}
