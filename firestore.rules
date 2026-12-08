@@ -82,20 +82,20 @@ service cloud.firestore {
       data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
       data.sponsorName is string && data.sponsorName.size() >= 2 && data.sponsorName.size() <= 60 &&
       data.description is string && data.description.size() >= 4 && data.description.size() <= 180 &&
-      data.mediaType in ['image', 'video', 'adsense'] &&
+      data.mediaType in ['image', 'video', 'startio'] &&
       data.mediaUrl is string && data.mediaUrl.size() <= 500 &&
       (
-        (data.mediaType == 'adsense' && data.mediaUrl.size() == 0) ||
-        (data.mediaType != 'adsense' && data.mediaUrl.size() >= 10 && data.mediaUrl.matches('^https?://.+$'))
+        (data.mediaType == 'startio' && (data.mediaUrl.size() == 0 || (data.mediaUrl.size() >= 10 && data.mediaUrl.matches('^https?://.+$')))) ||
+        (data.mediaType != 'startio' && data.mediaUrl.size() >= 10 && data.mediaUrl.matches('^https?://.+$'))
       ) &&
-      data.targetUrl is string && data.targetUrl.size() >= 10 && data.targetUrl.size() <= 500 &&
-      data.targetUrl.matches('^https?://.+$') &&
-      data.ctaText is string && data.ctaText.size() >= 2 && data.ctaText.size() <= 30 &&
+      data.targetUrl is string && data.targetUrl.size() <= 500 &&
+      (data.targetUrl.size() == 0 || (data.targetUrl.size() >= 10 && data.targetUrl.matches('^https?://.+$'))) &&
+      data.ctaText is string && data.ctaText.size() <= 30 &&
       data.adClient is string && data.adClient.size() <= 40 &&
       data.adSlot is string && data.adSlot.size() <= 30 &&
       (
-        (data.mediaType == 'adsense' && data.adClient.matches('^ca-pub-[0-9]{10,20}$') && data.adSlot.matches('^[0-9]{6,16}$')) ||
-        (data.mediaType != 'adsense' && data.adClient.size() == 0 && data.adSlot.size() == 0)
+        (data.mediaType == 'startio' && data.adClient.matches('^[a-zA-Z0-9_-]{4,40}$') && data.adSlot.matches('^[a-zA-Z0-9_-]{2,30}$')) ||
+        (data.mediaType != 'startio' && data.adClient.size() == 0 && data.adSlot.size() == 0)
       ) &&
       data.rewardVotes is int && data.rewardVotes >= 50 && data.rewardVotes <= 5000 &&
       data.durationSec is int && data.durationSec >= 3 && data.durationSec <= 30 &&

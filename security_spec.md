@@ -4,7 +4,7 @@
 - `/ads/{adId}` documents MUST strictly contain only the 18 allowed fields from `firebase-blueprint.json`.
 - Only verified admins (`arvindtomar201185@gmail.com` with `email_verified == true`, or listed in `/admins/{uid}`) may create, edit, pause/activate, or delete ad campaigns.
 - `mediaUrl` (when `image` or `video`) and `targetUrl` MUST strictly match `^https?://.+` (blocking `javascript:` and `data:` payloads).
-- `adClient` and `adSlot` MUST match Google AdSense ID formats when `mediaType == 'adsense'`.
+- `adClient` (Start.io App ID) and `adSlot` (Start.io Ad Tag) MUST match Start.io ID formats when `mediaType == 'startio'`.
 - `createdBy` and `createdAt` are immutable after creation; `createdAt` and `updatedAt` MUST equal `request.time`.
 - Non-admin reads (`get` and `list`) on `/ads` are restricted strictly to `resource.data.active == true`.
 - Verified signed-in viewers may only increment `impressions` or `clicks` by exact `+1` on active ads; no other fields may be modified.

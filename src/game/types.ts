@@ -113,7 +113,7 @@ export interface VotePackDef {
   cooldownSec: number;
 }
 
-export type QualityMode = 'balanced' | 'high' | 'gta6';
+export type QualityMode = 'balanced' | 'high';
 
 export interface SettingsData {
   musicEnabled: boolean;

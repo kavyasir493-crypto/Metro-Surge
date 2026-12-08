@@ -109,77 +109,236 @@ export function BoosterIcon({
 export function MetroSurgeLogo({ className = 'w-72 sm:w-80 h-auto' }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 460 156"
-      className={`${className} drop-shadow-[0_8px_22px_rgba(8,18,38,0.75)]`}
+      viewBox="0 0 480 184"
+      className={`${className} drop-shadow-[0_10px_24px_rgba(8,14,34,0.85)]`}
       role="img"
-      aria-label="Metro Surge — City Rail Runner"
+      aria-label="Metro Surge VI — City Rail Runner"
     >
-      {/* Futuristic Bullet Metro Train Illustration at Top */}
-      <g transform="translate(88, 6)">
-        {/* Speed rail tracks */}
-        <path d="M0 44 L284 44" stroke="#38bdf8" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
-        <path d="M18 50 L268 50" stroke="#fbbf24" strokeWidth="2.5" strokeLinecap="round" opacity="0.9" />
-        {/* Aerodynamic metro train body */}
-        <path
-          d="M28 40 L236 40 C262 40 278 28 282 22 C272 10 248 6 226 6 L38 6 C26 6 20 14 20 24 L20 34 C20 38 23 40 28 40 Z"
-          fill="#0284c7"
-          stroke="#0f172a"
-          strokeWidth="3"
-        />
-        {/* Train roof & orange express stripe */}
-        <path d="M36 12 L236 12 C250 12 264 16 271 21 L26 21 Z" fill="#38bdf8" />
-        <path d="M22 28 L275 28 L270 33 L22 33 Z" fill="#f97316" />
-        {/* Sleek cockpit & passenger windows */}
-        <path d="M234 15 L254 15 C262 16 268 20 270 25 L234 25 Z" fill="#0f172a" />
-        <rect x="44" y="16" width="28" height="9" rx="2.5" fill="#bae6fd" />
-        <rect x="82" y="16" width="28" height="9" rx="2.5" fill="#bae6fd" />
-        <rect x="120" y="16" width="28" height="9" rx="2.5" fill="#bae6fd" />
-        <rect x="158" y="16" width="28" height="9" rx="2.5" fill="#bae6fd" />
-        <rect x="196" y="16" width="28" height="9" rx="2.5" fill="#bae6fd" />
-        {/* Headlight glow */}
-        <circle cx="274" cy="28" r="4" fill="#fef08a" />
-        {/* Motion lines */}
-        <line x1="2" y1="16" x2="18" y2="16" stroke="#fbbf24" strokeWidth="2.5" strokeLinecap="round" />
-        <line x1="-6" y1="26" x2="14" y2="26" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
+      <defs>
+        <linearGradient id="metroSteel" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="55%" stopColor="#e2e8f0" />
+          <stop offset="100%" stopColor="#94a3b8" />
+        </linearGradient>
+        <linearGradient id="surgePink" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ff4db8" />
+          <stop offset="55%" stopColor="#ec4899" />
+          <stop offset="100%" stopColor="#db2777" />
+        </linearGradient>
+        <linearGradient id="viPalmGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#38bdf8" />
+          <stop offset="42%" stopColor="#818cf8" />
+          <stop offset="74%" stopColor="#ec4899" />
+          <stop offset="100%" stopColor="#f97316" />
+        </linearGradient>
+        <linearGradient id="trainBodyGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#cbd5e1" />
+          <stop offset="35%" stopColor="#f8fafc" />
+          <stop offset="100%" stopColor="#ffffff" />
+        </linearGradient>
+        <clipPath id="viClip">
+          <text
+            x="388"
+            y="138"
+            textAnchor="middle"
+            fontFamily="Outfit, sans-serif"
+            fontWeight="900"
+            fontStyle="italic"
+            fontSize="94"
+            letterSpacing="-2"
+          >
+            VI
+          </text>
+        </clipPath>
+      </defs>
+
+      {/* Subtle distant skyline behind train */}
+      <g fill="#0f172a" opacity="0.48">
+        <rect x="172" y="14" width="8" height="26" />
+        <rect x="183" y="8" width="10" height="32" />
+        <rect x="196" y="16" width="7" height="24" />
+        <rect x="206" y="6" width="9" height="34" />
+        <rect x="218" y="12" width="11" height="28" />
+        <rect x="232" y="18" width="8" height="22" />
       </g>
 
-      {/* Main Emblem Plaque */}
-      <path
-        d="M18 56 L442 48 L430 144 L8 148 Z"
-        fill="#08152e"
-        stroke="#f97316"
-        strokeWidth="4.5"
-        strokeLinejoin="round"
-      />
-      <path d="M26 63 L432 56 L428 65 L22 72 Z" fill="#0284c7" />
+      {/* Pearl-White & Hot-Pink Express Bullet Train at Top */}
+      <g transform="translate(116, 10) rotate(-3)">
+        {/* Neon track streaks */}
+        <path d="M-24 38 L254 38" stroke="#38bdf8" strokeWidth="2.8" strokeLinecap="round" opacity="0.88" />
+        <path d="M-6 43 L242 43" stroke="#ec4899" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
 
-      {/* Title Text */}
+        {/* Streamlined Bullet Train */}
+        <path
+          d="M14 34 L216 34 C242 34 256 24 258 18 C246 8 225 4 202 4 L24 4 C14 4 10 11 10 20 L10 29 C10 32 12 34 14 34 Z"
+          fill="url(#trainBodyGrad)"
+          stroke="#0f172a"
+          strokeWidth="2.6"
+        />
+        {/* Hot-pink / purple side livery stripe */}
+        <path d="M12 22 L248 22 L244 27 L12 27 Z" fill="#ec4899" />
+        {/* Sleek cockpit & tinted cabin windows */}
+        <path d="M210 10 L234 10 C244 11 250 15 251 20 L210 20 Z" fill="#0f172a" />
+        <rect x="28" y="11" width="24" height="8" rx="2" fill="#1e293b" />
+        <rect x="58" y="11" width="24" height="8" rx="2" fill="#1e293b" />
+        <rect x="88" y="11" width="24" height="8" rx="2" fill="#1e293b" />
+        <rect x="118" y="11" width="24" height="8" rx="2" fill="#1e293b" />
+        <rect x="148" y="11" width="24" height="8" rx="2" fill="#1e293b" />
+        <rect x="178" y="11" width="22" height="8" rx="2" fill="#1e293b" />
+        {/* Headlight */}
+        <ellipse cx="250" cy="24" rx="4.5" ry="2.8" fill="#fef08a" />
+      </g>
+
+      {/* Hot-Pink Brush Splatter Behind SURGE */}
+      <g opacity="0.92">
+        <path
+          d="M36 96 L96 86 L82 97 L112 94 L92 108 L118 112 L72 128 L94 134 L40 138 L64 122 L32 118 L66 105 Z"
+          fill="#ec4899"
+        />
+        <path d="M22 112 L68 106 L52 115 Z" fill="#f472b6" />
+        <path d="M48 134 L104 128 L88 140 Z" fill="#38bdf8" opacity="0.6" />
+      </g>
+
+      {/* Large Urban "VI" Emblem */}
+      <g>
+        {/* Outer cyan glow outline */}
+        <text
+          x="388"
+          y="138"
+          textAnchor="middle"
+          fontFamily="Outfit, sans-serif"
+          fontWeight="900"
+          fontStyle="italic"
+          fontSize="94"
+          letterSpacing="-2"
+          fill="none"
+          stroke="#0f172a"
+          strokeWidth="11"
+          strokeLinejoin="round"
+        >
+          VI
+        </text>
+        <text
+          x="388"
+          y="138"
+          textAnchor="middle"
+          fontFamily="Outfit, sans-serif"
+          fontWeight="900"
+          fontStyle="italic"
+          fontSize="94"
+          letterSpacing="-2"
+          fill="url(#viPalmGrad)"
+          stroke="#ffffff"
+          strokeWidth="3"
+          strokeLinejoin="round"
+        >
+          VI
+        </text>
+        {/* Clipped tropical palm tree silhouettes inside VI */}
+        <g clipPath="url(#viClip)" fill="#1e1b4b" opacity="0.82">
+          <path d="M350 138 Q356 112 362 96 L367 96 Q360 114 358 138 Z" />
+          <path d="M364 96 Q348 88 338 98 Q352 94 364 98 Z" />
+          <path d="M364 96 Q358 80 348 82 Q360 88 364 96 Z" />
+          <path d="M365 96 Q378 82 388 90 Q374 90 365 98 Z" />
+          <path d="M402 138 Q404 114 408 98 L413 98 Q410 116 410 138 Z" />
+          <path d="M410 98 Q396 90 388 98 Q400 96 410 100 Z" />
+          <path d="M411 98 Q424 88 432 96 Q420 94 411 100 Z" />
+        </g>
+      </g>
+
+      {/* Bold Metallic Italic "METRO" */}
       <text
-        x="230"
-        y="108"
+        x="196"
+        y="84"
         textAnchor="middle"
         fontFamily="Outfit, sans-serif"
         fontWeight="900"
-        fontSize="44"
-        letterSpacing="1.5"
-        fill="#ffffff"
+        fontStyle="italic"
+        fontSize="50"
+        letterSpacing="1"
+        fill="none"
+        stroke="#081226"
+        strokeWidth="9"
+        strokeLinejoin="round"
       >
-        METRO <tspan fill="#facc15">SURGE</tspan>
+        METRO
+      </text>
+      <text
+        x="196"
+        y="84"
+        textAnchor="middle"
+        fontFamily="Outfit, sans-serif"
+        fontWeight="900"
+        fontStyle="italic"
+        fontSize="50"
+        letterSpacing="1"
+        fill="url(#metroSteel)"
+        stroke="#0f172a"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      >
+        METRO
       </text>
 
-      {/* Subtitle */}
+      {/* Bold Hot-Pink Italic "SURGE" */}
       <text
-        x="230"
-        y="132"
+        x="196"
+        y="128"
         textAnchor="middle"
-        fontFamily="Plus Jakarta Sans, sans-serif"
-        fontWeight="800"
-        fontSize="13.5"
-        letterSpacing="4.2"
-        fill="#fb923c"
+        fontFamily="Outfit, sans-serif"
+        fontWeight="900"
+        fontStyle="italic"
+        fontSize="52"
+        letterSpacing="1"
+        fill="none"
+        stroke="#081226"
+        strokeWidth="9.5"
+        strokeLinejoin="round"
       >
-        CITY RAIL RUNNER
+        SURGE
       </text>
+      <text
+        x="196"
+        y="128"
+        textAnchor="middle"
+        fontFamily="Outfit, sans-serif"
+        fontWeight="900"
+        fontStyle="italic"
+        fontSize="52"
+        letterSpacing="1"
+        fill="url(#surgePink)"
+        stroke="#fff1f2"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      >
+        SURGE
+      </text>
+
+      {/* Slanted Subtitle Plaque: CITY RAIL RUNNER */}
+      <g transform="translate(0, 2)">
+        <path
+          d="M110 144 L366 135 L356 164 L98 172 Z"
+          fill="#071126"
+          stroke="#38bdf8"
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+        />
+        <path d="M104 169 L355 161" stroke="#ec4899" strokeWidth="2.2" strokeLinecap="round" />
+        <text
+          x="232"
+          y="157"
+          textAnchor="middle"
+          fontFamily="Outfit, sans-serif"
+          fontWeight="900"
+          fontStyle="italic"
+          fontSize="15.5"
+          letterSpacing="3.4"
+          fill="#ffffff"
+          transform="rotate(-2 232 157)"
+        >
+          CITY RAIL RUNNER
+        </text>
+      </g>
     </svg>
   );
 }
@@ -264,11 +423,23 @@ export function RunnerAvatarSvg({
         <path d="M25 27 C25 14 33 11 40 11 C47 11 55 14 55 27 C52 21 46 19 40 19 C34 19 28 21 25 27 Z" fill={skin.hairColor} />
       )}
 
-      {/* Eyes */}
-      <circle cx="34" cy="29" r="2.4" fill="#0f172a" />
-      <circle cx="46" cy="29" r="2.4" fill="#0f172a" />
-      <circle cx="34.8" cy="28.2" r="0.8" fill="#ffffff" />
-      <circle cx="46.8" cy="28.2" r="0.8" fill="#ffffff" />
+      {/* Eyes or Dark Sunglasses (Trump) */}
+      {isTrump ? (
+        <>
+          <rect x="26" y="24" width="12.5" height="8" rx="2.2" fill="#0f172a" stroke="#1e293b" strokeWidth="1" />
+          <rect x="41.5" y="24" width="12.5" height="8" rx="2.2" fill="#0f172a" stroke="#1e293b" strokeWidth="1" />
+          <line x1="38.5" y1="26.5" x2="41.5" y2="26.5" stroke="#0f172a" strokeWidth="2.2" />
+          <line x1="28.5" y1="26" x2="32.5" y2="26" stroke="#ffffff" strokeWidth="1" strokeLinecap="round" opacity="0.55" />
+          <line x1="44" y1="26" x2="48" y2="26" stroke="#ffffff" strokeWidth="1" strokeLinecap="round" opacity="0.55" />
+        </>
+      ) : (
+        <>
+          <circle cx="34" cy="29" r="2.4" fill="#0f172a" />
+          <circle cx="46" cy="29" r="2.4" fill="#0f172a" />
+          <circle cx="34.8" cy="28.2" r="0.8" fill="#ffffff" />
+          <circle cx="46.8" cy="28.2" r="0.8" fill="#ffffff" />
+        </>
+      )}
 
       {/* Friendly Smile */}
       <path d="M35 37 Q40 41 45 37" fill="none" stroke="#7c2d12" strokeWidth="2" strokeLinecap="round" />

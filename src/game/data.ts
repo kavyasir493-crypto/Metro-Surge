@@ -427,7 +427,6 @@ export const DAILY_REWARDS: DailyRewardDay[] = [
 
 export const MYSTERY_BOX_COST = 300;
 export const REVIVE_COST = 150;
-export const AD_VOTE_REWARD = 250;
 export const FREE_VOTE_BONUS_AMOUNT = 100;
 export const FREE_VOTE_COOLDOWN_MS = 5 * 60 * 1000;
 
@@ -474,7 +473,7 @@ export function createDefaultSaveData(): SaveData {
       vibrationEnabled: true,
       volume: 0.75,
       timeOfDay: 'auto',
-      quality: 'gta6',
+      quality: 'high',
       language: 'en',
     },
   };

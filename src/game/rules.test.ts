@@ -16,7 +16,6 @@ import {
 import {
   applyRunToSave,
   buyBooster,
-  claimAdVoteReward,
   claimDailyReward,
   claimFreeVoteBonus,
   claimMissionReward,
@@ -27,7 +26,7 @@ import {
   unlockOrSelectSkin,
   upgradePowerUp,
 } from './storage';
-import { AD_VOTE_REWARD, createDefaultSaveData } from './data';
+import { createDefaultSaveData } from './data';
 import { ActivePowerUpsState, ObstacleBox } from './types';
 
 function emptyPowerUps(): ActivePowerUpsState {
@@ -63,8 +62,14 @@ test('jump clears low railway barrier and Super Jump reaches higher', () => {
     maxSneakerY = Math.max(maxSneakerY, pSneakers.y);
   }
 
-  assert.ok(maxNormalY > 2.5, `Expected normal jump > 2.5m, got ${maxNormalY}`);
-  assert.ok(maxSneakerY > maxNormalY + 2.0, `Expected Super Jump higher than normal`);
+  assert.ok(
+    maxNormalY > 2.0 && maxNormalY < 2.8,
+    `Expected normal jump between 2.0m and 2.8m, got ${maxNormalY}`
+  );
+  assert.ok(
+    maxSneakerY > maxNormalY + 2.0 && maxSneakerY > 4.2,
+    `Expected Super Jump > 4.2m and +2m above normal, got ${maxSneakerY}`
+  );
 });
 
 test('slide lowers hitbox height to pass under high overhead barrier', () => {
@@ -218,13 +223,6 @@ test('progression: Yogi Ji default, Vote economy, boosters, daily, free bonus, a
   assert.equal(packRes.votesAdded, 400);
   save = packRes.save;
 
-  // Claim Watch Ad Vote Reward from Vote Store
-  const adRes = claimAdVoteReward(save);
-  assert.equal(adRes.ok, true);
-  assert.equal(adRes.votesAdded, AD_VOTE_REWARD);
-  assert.equal(adRes.save.votes, save.votes + AD_VOTE_REWARD);
-  save = adRes.save;
-
   // Open Mystery Box
   const boxRes = openMysteryBox(save, 0.5);
   assert.equal(boxRes.ok, true);
@@ -254,116 +252,5 @@ test('progression: Yogi Ji default, Vote economy, boosters, daily, free bonus, a
   assert.equal(claimRes.save.votes, votesBeforeClaim + 150);
   const dupClaim = claimMissionReward(claimRes.save, 'm_dist_500');
   assert.equal(dupClaim.ok, false);
-});
-
-import {
-  AD_LIMITS,
-  createAdDocId,
-  isSafeHttpUrl,
-  sanitizeAdInput,
-  validateAdCampaignInput,
-} from './adValidation';
-
-test('ad validation: blocks javascript/data XSS URLs and accepts valid https URLs', () => {
-  assert.equal(isSafeHttpUrl('https://example.com/banner.jpg'), true);
-  assert.equal(isSafeHttpUrl('http://cdn.example.com/video.mp4'), true);
-  assert.equal(isSafeHttpUrl('javascript:alert(1)'), false);
-  assert.equal(isSafeHttpUrl('data:text/html,<script>alert(1)</script>'), false);
-  assert.equal(isSafeHttpUrl('ftp://example.com/file.png'), false);
-  assert.equal(isSafeHttpUrl('short'), false);
-});
-
-test('ad validation: validates image, video, and Google AdSense campaign constraints', () => {
-  const validImage = validateAdCampaignInput({
-    title: 'Metro Launch Offer',
-    sponsorName: 'City Rail Co',
-    description: 'Ride express across the skyline today.',
-    mediaType: 'image',
-    mediaUrl: 'https://images.example.com/metro-ad.png',
-    targetUrl: 'https://example.com/metro-offer',
-    ctaText: 'Visit Sponsor',
-    adClient: '',
-    adSlot: '',
-    rewardVotes: 350,
-    durationSec: 5,
-    placement: 'both',
-    active: true,
-  });
-  assert.equal(validImage.ok, true);
-
-  const badTarget = validateAdCampaignInput({
-    title: 'Bad Ad',
-    sponsorName: 'Bad Co',
-    description: 'Blocks javascript target URL',
-    mediaType: 'image',
-    mediaUrl: 'https://images.example.com/metro-ad.png',
-    targetUrl: 'javascript:alert(1)',
-    ctaText: 'Click',
-    adClient: '',
-    adSlot: '',
-    rewardVotes: 250,
-    durationSec: 5,
-    placement: 'vote_store',
-    active: true,
-  });
-  assert.equal(badTarget.ok, false);
-
-  const validAdSense = validateAdCampaignInput({
-    title: 'AdSense Display Unit',
-    sponsorName: 'Google AdSense',
-    description: 'Live display ad served through Google AdSense.',
-    mediaType: 'adsense',
-    mediaUrl: 'https://should-be-cleared.example.com',
-    targetUrl: 'https://example.com/sponsor',
-    ctaText: 'Learn More',
-    adClient: 'ca-pub-1234567890123456',
-    adSlot: '9876543210',
-    rewardVotes: 500,
-    durationSec: 8,
-    placement: 'vote_store',
-    active: true,
-  });
-  assert.equal(validAdSense.ok, true);
-  if (validAdSense.ok) {
-    assert.equal(validAdSense.data.mediaUrl, '');
-  }
-
-  const badAdSense = validateAdCampaignInput({
-    title: 'AdSense Bad Slot',
-    sponsorName: 'Google AdSense',
-    description: 'Invalid slot ID should fail.',
-    mediaType: 'adsense',
-    mediaUrl: '',
-    targetUrl: 'https://example.com/sponsor',
-    ctaText: 'Learn More',
-    adClient: 'invalid-client',
-    adSlot: 'abc',
-    rewardVotes: 250,
-    durationSec: 5,
-    placement: 'vote_store',
-    active: true,
-  });
-  assert.equal(badAdSense.ok, false);
-
-  const clamped = sanitizeAdInput({
-    title: 'X'.repeat(120),
-    sponsorName: 'Sponsor',
-    description: 'Description',
-    mediaType: 'video',
-    mediaUrl: 'https://example.com/clip.mp4',
-    targetUrl: 'https://example.com/promo',
-    ctaText: 'Open',
-    adClient: 'ca-pub-1234567890123456',
-    adSlot: '1234567',
-    rewardVotes: 99999,
-    durationSec: 1,
-    placement: 'both',
-    active: true,
-  });
-  assert.equal(clamped.title.length, AD_LIMITS.titleMax);
-  assert.equal(clamped.rewardVotes, AD_LIMITS.rewardMax);
-  assert.equal(clamped.durationSec, AD_LIMITS.durationMin);
-  assert.equal(clamped.adClient, '');
-  assert.match(createAdDocId(1700000000000, 'abc123'), /^ad_1700000000000_abc123$/);
 });
 

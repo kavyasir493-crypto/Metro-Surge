@@ -3,13 +3,11 @@ import { GameHUD } from './components/GameHUD';
 import { GameOverModal, MetaModals, PauseModal } from './components/Modals';
 import { ActiveModalType, TitleScreen } from './components/TitleScreen';
 import { RunnerEngine } from './game/RunnerEngine';
-import { AdCampaign, subscribeActiveAds } from './game/ads';
 import { soundEngine } from './game/audio';
 import { REVIVE_COST } from './game/data';
 import { BASE_RUN_SPEED } from './game/rules';
 import {
   applyRunToSave,
-  claimAdVoteReward,
   claimDailyReward,
   claimFreeVoteBonus,
   claimMissionReward,
@@ -57,19 +55,8 @@ export default function App() {
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
   const [lastRun, setLastRun] = useState<RunStats | null>(null);
   const [isNewBest, setIsNewBest] = useState(false);
-  const [liveAds, setLiveAds] = useState<AdCampaign[]>([]);
 
   const todayStr = useMemo(() => getTodayDateString(), []);
-
-  useEffect(() => {
-    const unsub = subscribeActiveAds(
-      (ads) => setLiveAds(ads),
-      () => {
-        // Keep built-in ad fallback if Firestore is temporarily unreachable
-      }
-    );
-    return unsub;
-  }, []);
 
   const powerUpDurations = useMemo<Record<PowerUpType, number>>(
     () => ({
@@ -310,16 +297,6 @@ export default function App() {
     [showRewardFlash, updateSave]
   );
 
-  const handleClaimAdVote = useCallback(
-    (rewardVotes?: number) => {
-      soundEngine.playPowerUp('multiplier');
-      const res = claimAdVoteReward(saveRef.current, rewardVotes);
-      updateSave(res.save);
-      showRewardFlash(`Ad Reward Claimed: +${res.votesAdded.toLocaleString()} VOTE!`);
-    },
-    [showRewardFlash, updateSave]
-  );
-
   const handleClaimMission = useCallback(
     (missionId: string) => {
       soundEngine.playPowerUp('multiplier');
@@ -386,25 +363,15 @@ export default function App() {
           save={save}
           todayStr={todayStr}
           rewardBanner={rewardBanner}
-          liveAds={liveAds}
           onClose={() => {
             soundEngine.playUiClick();
             setActiveModal(null);
-          }}
-          onOpenAdminAds={() => {
-            soundEngine.playUiClick();
-            setActiveModal('admin_ads');
-          }}
-          onBackToSettings={() => {
-            soundEngine.playUiClick();
-            setActiveModal('settings');
           }}
           onSelectOrUnlockChar={handleSelectOrUnlockChar}
           onSelectOrUnlockSkin={handleSelectOrUnlockSkin}
           onClaimDaily={handleClaimDaily}
           onClaimFreeVoteBonus={handleClaimFreeVoteBonus}
           onClaimVotePack={handleClaimVotePack}
-          onClaimAdVote={handleClaimAdVote}
           onClaimMission={handleClaimMission}
           onUpdateSettings={(partial) =>
             updateSave({
@@ -435,8 +402,6 @@ export default function App() {
           totalVotes={save.votes}
           isNewBest={isNewBest}
           language={save.settings.language}
-          bonusAd={liveAds.find((a) => a.placement === 'both') ?? null}
-          onClaimBonusAd={(rewardVotes) => handleClaimAdVote(rewardVotes)}
           onRevive={handleRevive}
           onRestart={handleStart}
           onHome={handleHome}

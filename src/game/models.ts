@@ -489,7 +489,7 @@ export function buildCharacterRig(charDef: CharacterDef, skin: CharacterSkin): C
     stache.position.set(0, 0.195, -0.215);
     head.add(stache);
   } else if (charDef.accessory === 'golden_swoosh') {
-    // Donald Trump: Signature sculpted golden-blonde side-swept hair swoosh
+    // Donald Trump: Signature sculpted golden-blonde side-swept hair swoosh + Vice City dark sunglasses
     const swooshMain = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.115, 0.26, 8, 14),
       hairMat
@@ -502,7 +502,40 @@ export function buildCharacterRig(charDef: CharacterDef, skin: CharacterSkin): C
     const waveFront = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), hairMat);
     waveFront.scale.set(1.45, 0.65, 1.05);
     waveFront.position.set(-0.04, 0.435, -0.155);
-    head.add(swooshMain, waveFront);
+
+    const shadeFrameMat = new THREE.MeshStandardMaterial({
+      color: '#0b0f19',
+      roughness: 0.25,
+      metalness: 0.65,
+    });
+    const shadeLensMat = new THREE.MeshStandardMaterial({
+      color: '#06080f',
+      roughness: 0.08,
+      metalness: 0.9,
+    });
+    const lensGeo = new THREE.CapsuleGeometry(0.056, 0.03, 6, 12);
+    const shadeL = new THREE.Mesh(lensGeo, shadeLensMat);
+    shadeL.rotation.z = Math.PI / 2;
+    shadeL.scale.set(0.95, 1.08, 0.35);
+    shadeL.position.set(-0.082, 0.285, -0.228);
+    const shadeR = shadeL.clone();
+    shadeR.position.x = 0.082;
+
+    const shadeBrow = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.015, 0.24, 4, 8),
+      shadeFrameMat
+    );
+    shadeBrow.rotation.z = Math.PI / 2;
+    shadeBrow.position.set(0, 0.328, -0.232);
+
+    const armGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.2, 6);
+    const templeL = new THREE.Mesh(armGeo, shadeFrameMat);
+    templeL.rotation.x = Math.PI / 2;
+    templeL.position.set(-0.165, 0.3, -0.13);
+    const templeR = templeL.clone();
+    templeR.position.x = 0.165;
+
+    head.add(swooshMain, waveFront, shadeL, shadeR, shadeBrow, templeL, templeR);
   }
 
   // 3. Sleek Back Thruster Collar (flames appear only during Speed Boost)
@@ -787,9 +820,9 @@ export function buildTrainMesh(
   const group = new THREE.Group();
 
   const bodyColor =
-    variant === 'express' ? '#e11d48' : variant === 'freight' ? '#d97706' : '#2563eb';
+    variant === 'express' ? '#f1f5f9' : variant === 'freight' ? '#d97706' : '#2563eb';
   const stripeColor =
-    variant === 'express' ? '#fef08a' : variant === 'freight' ? '#1e293b' : '#38bdf8';
+    variant === 'express' ? '#ec4899' : variant === 'freight' ? '#1e293b' : '#38bdf8';
 
   const bodyMat = new THREE.MeshStandardMaterial({
     color: bodyColor,
@@ -1371,3 +1404,214 @@ export function buildTree(): THREE.Group {
   group.add(trunk, canopyCenter, canopyLeft, canopyRight, canopyTop);
   return group;
 }
+
+export function buildPalmTree(): THREE.Group {
+  const group = new THREE.Group();
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b4226', roughness: 0.85 });
+  const frondMat1 = new THREE.MeshStandardMaterial({ color: '#2e7d32', roughness: 0.62 });
+  const frondMat2 = new THREE.MeshStandardMaterial({ color: '#43a047', roughness: 0.58 });
+  const coconutMat = new THREE.MeshStandardMaterial({ color: '#451a03', roughness: 0.78 });
+
+  // Gently curving segmented tropical palm trunk
+  const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 2.2, 10), trunkMat);
+  seg1.position.set(0, 1.1, 0);
+  seg1.rotation.z = 0.04;
+  const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 2.3, 10), trunkMat);
+  seg2.position.set(-0.08, 3.2, 0.04);
+  seg2.rotation.z = 0.07;
+  const seg3 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 2.2, 10), trunkMat);
+  seg3.position.set(-0.22, 5.25, 0.08);
+  seg3.rotation.z = 0.11;
+  group.add(seg1, seg2, seg3);
+
+  const crown = new THREE.Group();
+  crown.position.set(-0.32, 6.25, 0.1);
+  group.add(crown);
+
+  for (const [cx, cz] of [
+    [-0.18, 0.14],
+    [0.18, 0.12],
+    [0, -0.18],
+  ]) {
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), coconutMat);
+    nut.position.set(cx, -0.12, cz);
+    crown.add(nut);
+  }
+
+  // 7 arching lush palm fronds radiating outward
+  const frondGeo = new THREE.CapsuleGeometry(0.18, 1.9, 4, 8);
+  for (let i = 0; i < 7; i++) {
+    const angle = (i / 7) * Math.PI * 2;
+    const arm = new THREE.Group();
+    arm.rotation.y = angle;
+
+    const inner = new THREE.Mesh(frondGeo, i % 2 === 0 ? frondMat1 : frondMat2);
+    inner.rotation.z = Math.PI / 2 - 0.32;
+    inner.scale.set(0.32, 1.0, 2.1);
+    inner.position.set(1.05, 0.25, 0);
+
+    const outer = new THREE.Mesh(frondGeo, i % 2 === 0 ? frondMat2 : frondMat1);
+    outer.rotation.z = Math.PI / 2 + 0.36;
+    outer.scale.set(0.24, 0.9, 1.85);
+    outer.position.set(2.35, -0.08, 0);
+
+    arm.add(inner, outer);
+    crown.add(arm);
+  }
+
+  return group;
+}
+
+export function buildSportsCar(colorHex = '#dc2626'): THREE.Group {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    roughness: 0.18,
+    metalness: 0.72,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: '#0f172a',
+    roughness: 0.08,
+    metalness: 0.9,
+  });
+  const tireMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.78 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.2, metalness: 0.9 });
+  const headMat = new THREE.MeshStandardMaterial({
+    color: '#fef9c3',
+    emissive: '#fde047',
+    emissiveIntensity: 1.5,
+  });
+  const tailMat = new THREE.MeshStandardMaterial({
+    color: '#ef4444',
+    emissive: '#ef4444',
+    emissiveIntensity: 1.3,
+  });
+
+  // Low aerodynamic Vice City coupe hull
+  const hullGeo = new THREE.ExtrudeGeometry(createRoundedRectShape(1.92, 0.62, 0.18), {
+    depth: 4.1,
+    bevelEnabled: true,
+    bevelThickness: 0.14,
+    bevelSize: 0.08,
+    bevelSegments: 3,
+  });
+  hullGeo.translate(0, 0.56, -2.05);
+  const hull = new THREE.Mesh(hullGeo, bodyMat);
+  hull.castShadow = true;
+  group.add(hull);
+
+  // Sloped tinted cabin canopy
+  const cabin = new THREE.Mesh(
+    new THREE.SphereGeometry(0.95, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+    glassMat
+  );
+  cabin.scale.set(0.86, 0.52, 1.35);
+  cabin.position.set(0, 0.86, -0.1);
+  group.add(cabin);
+
+  // Rear spoiler wing
+  const spoiler = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 1.68, 4, 8), bodyMat);
+  spoiler.rotation.z = Math.PI / 2;
+  spoiler.position.set(0, 1.02, -1.88);
+  group.add(spoiler);
+
+  // Headlights & Taillights
+  const hlGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12);
+  for (const sx of [-0.66, 0.66]) {
+    const hl = new THREE.Mesh(hlGeo, headMat);
+    hl.rotation.x = Math.PI / 2;
+    hl.position.set(sx, 0.58, 2.18);
+    const tl = new THREE.Mesh(hlGeo, tailMat);
+    tl.rotation.x = Math.PI / 2;
+    tl.position.set(sx, 0.62, -2.18);
+    group.add(hl, tl);
+  }
+
+  // Wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.26, 14);
+  const hubGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.28, 12);
+  for (const [wx, wz] of [
+    [-0.95, 1.25],
+    [0.95, 1.25],
+    [-0.95, -1.25],
+    [0.95, -1.25],
+  ]) {
+    const wheel = new THREE.Mesh(wheelGeo, tireMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(wx, 0.34, wz);
+    const hub = new THREE.Mesh(hubGeo, rimMat);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(wx, 0.34, wz);
+    group.add(wheel, hub);
+  }
+
+  return group;
+}
+
+export function buildHelicopter(): THREE.Group {
+  const group = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: '#e2e8f0',
+    roughness: 0.26,
+    metalness: 0.45,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: '#1e3a8a',
+    roughness: 0.35,
+    metalness: 0.5,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: '#0f172a',
+    roughness: 0.08,
+    metalness: 0.88,
+  });
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: '#334155',
+    roughness: 0.35,
+    metalness: 0.8,
+  });
+
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.92, 18, 14), hullMat);
+  body.scale.set(0.95, 0.88, 1.55);
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.84, 16, 12), glassMat);
+  cockpit.scale.set(0.92, 0.78, 1.15);
+  cockpit.position.set(0, 0.06, 0.45);
+  const bellyStripe = new THREE.Mesh(new THREE.CapsuleGeometry(0.6, 1.4, 6, 10), trimMat);
+  bellyStripe.rotation.x = Math.PI / 2;
+  bellyStripe.position.set(0, -0.35, 0);
+
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, 3.0, 10), hullMat);
+  boom.rotation.x = Math.PI / 2;
+  boom.position.set(0, 0.12, -2.2);
+
+  const fin = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.75, 4, 8), trimMat);
+  fin.position.set(0, 0.5, -3.5);
+  fin.rotation.x = -0.35;
+
+  // Skids
+  for (const sx of [-0.65, 0.65]) {
+    const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.3, 8), steelMat);
+    skid.rotation.x = Math.PI / 2;
+    skid.position.set(sx, -0.95, 0.1);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 6), steelMat);
+    strut.position.set(sx, -0.7, 0);
+    group.add(skid, strut);
+  }
+
+  // Spinning main rotor assembly
+  const rotorGroup = new THREE.Group();
+  rotorGroup.position.set(0, 0.98, 0);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.35, 10), steelMat);
+  const bladeA = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 4.4, 4, 8), steelMat);
+  bladeA.rotation.z = Math.PI / 2;
+  bladeA.scale.set(0.35, 1, 1.4);
+  bladeA.position.y = 0.16;
+  const bladeB = bladeA.clone();
+  bladeB.rotation.y = Math.PI / 2;
+  rotorGroup.add(mast, bladeA, bladeB);
+
+  group.userData.rotor = rotorGroup;
+  group.add(body, cockpit, bellyStripe, boom, fin, rotorGroup);
+  return group;
+}
+

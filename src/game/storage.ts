@@ -1,6 +1,5 @@
 import {
   ACHIEVEMENTS,
-  AD_VOTE_REWARD,
   BOOSTERS,
   CHARACTERS,
   DAILY_REWARDS,
@@ -308,25 +307,6 @@ export function claimFreeVoteBonus(
       lastFreeVoteClaimAt: nowMs,
     },
     votesAdded: FREE_VOTE_BONUS_AMOUNT,
-    ok: true,
-  };
-}
-
-export function claimAdVoteReward(
-  save: SaveData,
-  rewardVotes: number = AD_VOTE_REWARD
-): { save: SaveData; votesAdded: number; ok: boolean } {
-  const safeReward = Math.max(
-    50,
-    Math.min(5000, Math.round(Number(rewardVotes) || AD_VOTE_REWARD))
-  );
-  return {
-    save: {
-      ...save,
-      votes: save.votes + safeReward,
-      totalVotes: save.totalVotes + safeReward,
-    },
-    votesAdded: safeReward,
     ok: true,
   };
 }

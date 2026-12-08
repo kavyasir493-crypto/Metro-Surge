@@ -11,9 +11,9 @@ import {
 
 export const BASE_RUN_SPEED = 14;
 export const MAX_RUN_SPEED = 28;
-export const GRAVITY = -42;
-export const NORMAL_JUMP_VEL = 18.2;
-export const SNEAKER_JUMP_VEL = 23.8;
+export const GRAVITY = -44;
+export const NORMAL_JUMP_VEL = 14.4;
+export const SNEAKER_JUMP_VEL = 20.4;
 export const SLIDE_DURATION = 0.88;
 
 export function laneToX(lane: Lane): number {

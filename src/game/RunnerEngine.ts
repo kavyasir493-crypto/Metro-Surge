@@ -6,12 +6,15 @@ import {
   CharacterRig,
   animateCharacterRig,
   buildCharacterRig,
-  buildVoteMesh,
+  buildHelicopter,
   buildObstacleMesh,
+  buildPalmTree,
   buildPowerUpMesh,
+  buildSportsCar,
   buildStreetLamp,
   buildTrainMesh,
   buildTree,
+  buildVoteMesh,
 } from './models';
 import {
   BASE_RUN_SPEED,
@@ -36,6 +39,8 @@ import {
   createCrateTexture,
   createHazardStripeTexture,
   createTrackBedTexture,
+  createNeonSignTexture,
+  createSunsetSkyTexture,
 } from './textures';
 import {
   ActivePowerUpsState,
@@ -97,15 +102,16 @@ export interface EngineCallbacks {
 }
 
 const SKY_DAY = new THREE.Color('#6ec6ff');
-const SKY_SUNSET = new THREE.Color('#f97316');
-const SKY_NIGHT = new THREE.Color('#0b132b');
+const SKY_SUNSET = new THREE.Color('#c85f8c');
+const SKY_NIGHT = new THREE.Color('#13163b');
 
 const SUN_DAY = new THREE.Color('#fff5db');
-const SUN_SUNSET = new THREE.Color('#fdba74');
+const SUN_SUNSET = new THREE.Color('#ffb870');
 const SUN_NIGHT = new THREE.Color('#93c5fd');
 
 const HEMI_SKY_DAY = new THREE.Color('#bae6fd');
-const HEMI_SKY_NIGHT = new THREE.Color('#1e3a8a');
+const HEMI_SKY_SUNSET = new THREE.Color('#f472b6');
+const HEMI_SKY_NIGHT = new THREE.Color('#312e81');
 
 const _tmpColor = new THREE.Color();
 const _tmpSunColor = new THREE.Color();
@@ -144,6 +150,11 @@ export class RunnerEngine {
   private rimLight: THREE.DirectionalLight;
   private fillLight: THREE.DirectionalLight;
   private trackMat: THREE.MeshStandardMaterial | null = null;
+  private skyDomeMat: THREE.MeshBasicMaterial | null = null;
+  private skyDome: THREE.Mesh | null = null;
+  private helicopter: THREE.Group | null = null;
+  private titleTrain: THREE.Group | null = null;
+  private titleShowcase: THREE.Group | null = null;
   private resizeObserver: ResizeObserver;
 
   private frameId = 0;
@@ -153,9 +164,11 @@ export class RunnerEngine {
   private hudEmitTimer = 0;
 
   private gameState: GameState = 'title';
+  private characterId: string;
+  private modiVoiceTimer: number | null = null;
   private timeOfDayMode: TimeOfDayMode = 'auto';
   private vibrationEnabled = true;
-  private qualityMode: QualityMode = 'gta6';
+  private qualityMode: QualityMode = 'high';
   private highScore = 0;
   private powerUpDurations: Record<PowerUpType, number> = {
     magnet: 8,
@@ -236,6 +249,7 @@ export class RunnerEngine {
   ) {
     this.mountEl = mountEl;
     this.callbacks = callbacks;
+    this.characterId = initialCharId;
     this.isSoftwareGl = detectSoftwareGl();
 
     this.renderer = new THREE.WebGLRenderer({
@@ -262,12 +276,25 @@ export class RunnerEngine {
     mountEl.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = SKY_DAY.clone();
-    this.scene.fog = new THREE.FogExp2('#6ec6ff', 0.0085);
+    this.scene.background = SKY_SUNSET.clone();
+    this.scene.fog = new THREE.FogExp2('#c85f8c', 0.0068);
 
     this.camera = new THREE.PerspectiveCamera(60, w / h, 0.2, 260);
-    this.camera.position.set(2.4, 2.7, 6.2);
-    this.camera.lookAt(0, 1.35, -3.5);
+    this.camera.position.set(0.2, 1.85, 5.2);
+    this.camera.lookAt(0, 1.45, -10);
+
+    // Inverted Sunset Sky Dome for iconic GTA 6 / Vice City gradient backdrop
+    const skyTex = createSunsetSkyTexture();
+    this.skyDomeMat = new THREE.MeshBasicMaterial({
+      map: skyTex,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      color: '#ffffff',
+    });
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(210, 28, 18), this.skyDomeMat);
+    this.skyDome.rotation.y = Math.PI * 0.5;
+    this.scene.add(this.skyDome);
 
     // Studio IBL environment map
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -275,11 +302,11 @@ export class RunnerEngine {
     pmrem.dispose();
 
     // Warm/cool 3-point + GTA 6 Vice-neon rim lighting rig
-    this.hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x334155, 0.85);
+    this.hemiLight = new THREE.HemisphereLight(0xf472b6, 0x3b234a, 0.92);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff5db, 1.8);
-    this.sunLight.position.set(18, 32, 16);
+    this.sunLight = new THREE.DirectionalLight(0xffb870, 1.85);
+    this.sunLight.position.set(16, 26, 18);
     if (!this.isSoftwareGl) {
       this.sunLight.castShadow = true;
       this.sunLight.shadow.mapSize.set(1024, 1024);
@@ -296,11 +323,11 @@ export class RunnerEngine {
     this.scene.add(this.sunLight);
 
     // Vice sunset-coral rim light & cyan city bounce fill (boosted in GTA 6 mode)
-    this.rimLight = new THREE.DirectionalLight(0xff7ab6, 1.05);
+    this.rimLight = new THREE.DirectionalLight(0xff66b8, 1.25);
     this.rimLight.position.set(-14, 14, -18);
     this.scene.add(this.rimLight);
 
-    this.fillLight = new THREE.DirectionalLight(0x22d3ee, 0.65);
+    this.fillLight = new THREE.DirectionalLight(0x22d3ee, 0.85);
     this.fillLight.position.set(16, 10, -14);
     this.scene.add(this.fillLight);
 
@@ -312,10 +339,10 @@ export class RunnerEngine {
 
     // Building materials
     const buildingColors = [
-      ['#334155', '#fde047'],
+      ['#2d2a4a', '#fde047'],
       ['#1e293b', '#38bdf8'],
-      ['#475569', '#fed7aa'],
-      ['#312e81', '#a5f3fc'],
+      ['#3b2a47', '#fda4af'],
+      ['#27244a', '#67e8f9'],
     ];
     for (const [wall, lit] of buildingColors) {
       const tex = createBuildingFacadeTexture(maxAniso, wall, lit);
@@ -323,11 +350,11 @@ export class RunnerEngine {
         new THREE.MeshStandardMaterial({
           color: 0xffffff,
           map: tex,
-          roughness: 0.72,
-          metalness: 0.15,
+          roughness: 0.65,
+          metalness: 0.2,
           emissive: lit,
           emissiveMap: tex,
-          emissiveIntensity: 0.15,
+          emissiveIntensity: 0.35,
         })
       );
     }
@@ -335,11 +362,54 @@ export class RunnerEngine {
     // Distant horizon apron ground so world never shows empty void
     const horizonFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(460, 460),
-      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ color: '#1b1730', roughness: 0.92 })
     );
     horizonFloor.rotation.x = -Math.PI / 2;
     horizonFloor.position.set(0, -0.3, -120);
     this.scene.add(horizonFloor);
+
+    // Sky Patrol Helicopter & Showcase Express Bullet Train for GTA 6 Vice vista
+    this.helicopter = buildHelicopter();
+    this.helicopter.position.set(5.4, 14.2, -38);
+    this.helicopter.scale.setScalar(1.15);
+    this.scene.add(this.helicopter);
+
+    this.titleTrain = buildTrainMesh('express', false);
+    this.titleTrain.position.set(laneToX(1), 0, -24);
+    this.scene.add(this.titleTrain);
+
+    const titleSignTex = createNeonSignTexture(
+      this.renderer.capabilities.getMaxAnisotropy(),
+      'METRO',
+      'SURGE',
+      '#ec4899'
+    );
+    const titleShowcase = new THREE.Group();
+    const heroCar = buildSportsCar('#dc2626');
+    heroCar.position.set(-5.8, 0.04, -19.5);
+    heroCar.rotation.y = 0.08;
+    const heroSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 3.8),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: titleSignTex,
+        emissive: '#ffffff',
+        emissiveMap: titleSignTex,
+        emissiveIntensity: 0.95,
+        roughness: 0.2,
+      })
+    );
+    heroSign.position.set(6.2, 4.9, -21);
+    heroSign.rotation.y = -0.32;
+    const heroPalmL = buildPalmTree();
+    heroPalmL.scale.setScalar(1.05);
+    heroPalmL.position.set(-7.2, 0.16, -24);
+    const heroPalmR = buildPalmTree();
+    heroPalmR.scale.setScalar(1.05);
+    heroPalmR.position.set(7.4, 0.16, -27);
+    titleShowcase.add(heroCar, heroSign, heroPalmL, heroPalmR);
+    this.titleShowcase = titleShowcase;
+    this.scene.add(titleShowcase);
 
     // Runner Rig + Contact shadow
     this.runnerRig = this.createRigFor(initialCharId, initialSkinId);
@@ -418,6 +488,7 @@ export class RunnerEngine {
   }
 
   public setCharacter(charId: string, skinId: string): void {
+    this.characterId = charId;
     const pos = this.runnerRig.group.position.clone();
     this.scene.remove(this.runnerRig.group);
     this.runnerRig = this.createRigFor(charId, skinId);
@@ -447,27 +518,26 @@ export class RunnerEngine {
   }
 
   private applyQualityPreset(quality: QualityMode): void {
-    const isGta6 = quality === 'gta6';
     const isHigh = quality === 'high';
-    const maxDpr = isGta6 ? 2 : isHigh ? 1.5 : 1;
+    const maxDpr = isHigh ? 1.5 : 1;
     this.renderer.setPixelRatio(
       Math.min(window.devicePixelRatio || 1, this.isSoftwareGl ? Math.min(maxDpr, 1.25) : maxDpr)
     );
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl && (isGta6 || isHigh);
-    this.renderer.shadowMap.type = isGta6 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-    this.renderer.toneMappingExposure = isGta6 ? 1.24 : isHigh ? 1.12 : 1.02;
-    this.scene.environmentIntensity = isGta6 ? 1.4 : isHigh ? 1.0 : 0.72;
-    this.rimLight.intensity = isGta6 ? 1.05 : isHigh ? 0.28 : 0;
-    this.fillLight.intensity = isGta6 ? 0.65 : isHigh ? 0.2 : 0;
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl && isHigh;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.toneMappingExposure = isHigh ? 1.12 : 1.02;
+    this.scene.environmentIntensity = isHigh ? 1.0 : 0.72;
+    this.rimLight.intensity = isHigh ? 0.28 : 0;
+    this.fillLight.intensity = isHigh ? 0.2 : 0;
 
     if (this.trackMat) {
-      this.trackMat.roughness = isGta6 ? 0.34 : 0.85;
-      this.trackMat.metalness = isGta6 ? 0.28 : 0.1;
-      this.trackMat.envMapIntensity = isGta6 ? 1.5 : 1.0;
+      this.trackMat.roughness = isHigh ? 0.55 : 0.85;
+      this.trackMat.metalness = isHigh ? 0.15 : 0.1;
+      this.trackMat.envMapIntensity = isHigh ? 1.2 : 1.0;
       this.trackMat.needsUpdate = true;
     }
 
-    const nextFov = isGta6 ? 63 : 60;
+    const nextFov = 60;
     if (this.camera.fov !== nextFov) {
       this.camera.fov = nextFov;
       this.camera.updateProjectionMatrix();
@@ -489,9 +559,9 @@ export class RunnerEngine {
     this.trackMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: this.trackTex,
-      roughness: this.qualityMode === 'gta6' ? 0.34 : 0.85,
-      metalness: this.qualityMode === 'gta6' ? 0.28 : 0.1,
-      envMapIntensity: this.qualityMode === 'gta6' ? 1.5 : 1.0,
+      roughness: this.qualityMode === 'high' ? 0.55 : 0.85,
+      metalness: this.qualityMode === 'high' ? 0.15 : 0.1,
+      envMapIntensity: this.qualityMode === 'high' ? 1.2 : 1.0,
     });
     const trackMat = this.trackMat;
 
@@ -514,10 +584,19 @@ export class RunnerEngine {
     const tunnelLampMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
 
     const billboards = [
-      createBillboardTexture(maxAniso, 'METRO SURGE', 'CITY RAIL RUNNER', '#1e3a8a', '#f59e0b'),
-      createBillboardTexture(maxAniso, 'BHARAT RAIL', 'EXPRESS CORRIDOR', '#ea580c', '#fbbf24'),
-      createBillboardTexture(maxAniso, 'SOLAR METRO', 'CLEAN GREEN LINE', '#065f46', '#34d399'),
+      createBillboardTexture(maxAniso, 'METRO SURGE VI', 'RAIL RUNNER', '#4a1259', '#ec4899'),
+      createBillboardTexture(maxAniso, 'METRO EXPRESS', 'SUNSET CORRIDOR', '#7c2d12', '#f59e0b'),
+      createBillboardTexture(maxAniso, 'MIAMI METRO', 'NEON OCEAN LINE', '#0e7490', '#f472b6'),
     ];
+    const neonTex = createNeonSignTexture(maxAniso, 'METRO', 'SURGE', '#ec4899');
+    const neonMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: neonTex,
+      emissive: '#ffffff',
+      emissiveMap: neonTex,
+      emissiveIntensity: 0.85,
+      roughness: 0.22,
+    });
 
     for (let i = 0; i < 7; i++) {
       const z = -i * SEGMENT_LENGTH;
@@ -530,7 +609,7 @@ export class RunnerEngine {
       bed.receiveShadow = true;
       segGroup.add(bed);
 
-      // Left & right curved-edge concrete sidewalks
+      // Left & right curved-edge concrete sidewalks + adjacent coastal boulevard strip
       const swShape = new THREE.Shape();
       swShape.moveTo(-2.75, -0.1);
       swShape.lineTo(2.6, -0.1);
@@ -551,6 +630,20 @@ export class RunnerEngine {
       swR.position.x = 8.45;
       segGroup.add(swL, swR);
 
+      // Wet boulevard road flanking the station curb
+      const blvdMat = new THREE.MeshStandardMaterial({
+        color: '#282338',
+        roughness: 0.28,
+        metalness: 0.25,
+      });
+      const blvdGeo = new THREE.PlaneGeometry(5.6, SEGMENT_LENGTH);
+      const blvdL = new THREE.Mesh(blvdGeo, blvdMat);
+      blvdL.rotation.x = -Math.PI / 2;
+      blvdL.position.set(-11.4, 0.03, 0);
+      const blvdR = blvdL.clone();
+      blvdR.position.x = 11.4;
+      segGroup.add(blvdL, blvdR);
+
       // Curved steel arch catenary gantries (2 per segment)
       for (const gz of [-11, -33]) {
         const archCurve = new THREE.CatmullRomCurve3([
@@ -563,7 +656,7 @@ export class RunnerEngine {
           new THREE.Vector3(6.0, 0, gz),
         ]);
         const gantryArch = new THREE.Mesh(
-          new THREE.TubeGeometry(archCurve, 28, 0.12, 10, false),
+          new THREE.TubeGeometry(archCurve, 24, 0.12, 10, false),
           steelMat
         );
         segGroup.add(gantryArch);
@@ -573,15 +666,14 @@ export class RunnerEngine {
       for (let b = 0; b < 3; b++) {
         const bz = -7 - b * 14.5;
         for (const side of [-1, 1] as const) {
-          const bH = 14 + ((i * 7 + b * 5 + (side > 0 ? 3 : 0)) % 18);
-          const bR = 4.5 + ((i + b) % 3) * 0.85;
+          const bH = 16 + ((i * 7 + b * 5 + (side > 0 ? 3 : 0)) % 20);
+          const bR = 4.6 + ((i + b) % 3) * 0.85;
           const bMat =
             this.buildingMaterials[(i + b + (side > 0 ? 1 : 0)) % this.buildingMaterials.length];
           const archStyle = (i + b + (side > 0 ? 1 : 0)) % 3;
-          const bx = side * (16.2 + bR);
+          const bx = side * (18.2 + bR);
 
           if (archStyle === 0) {
-            // Cylindrical curved glass tower with rooftop dome & mast
             const tower = new THREE.Mesh(
               new THREE.CylinderGeometry(bR * 0.92, bR, bH, 18),
               bMat
@@ -599,7 +691,6 @@ export class RunnerEngine {
             mast.position.set(bx, bH + bR * 0.65, bz);
             segGroup.add(tower, dome, mast);
           } else if (archStyle === 1) {
-            // Octagonal stepped art-deco setback tower
             const lower = new THREE.Mesh(
               new THREE.CylinderGeometry(bR * 1.05, bR * 1.12, bH * 0.68, 8),
               bMat
@@ -619,7 +710,6 @@ export class RunnerEngine {
             crown.position.set(bx, bH + 1.2, bz);
             segGroup.add(lower, upper, crown);
           } else {
-            // Chamfered 6-sided modern tower with sloped helipad cap
             const shaft = new THREE.Mesh(
               new THREE.CylinderGeometry(bR * 0.96, bR * 1.04, bH, 6),
               bMat
@@ -639,15 +729,28 @@ export class RunnerEngine {
           if (side > 0) lamp.rotation.y = Math.PI;
           segGroup.add(lamp);
 
-          // Organic rounded trees between buildings
-          if (b % 2 === 0) {
-            const tree = buildTree();
-            const s = 0.85 + ((i + b) % 3) * 0.14;
-            tree.scale.setScalar(s);
-            tree.position.set(side * 10.2, 0.16, bz + 6.5);
-            segGroup.add(tree);
-          }
+          // Tropical Palm Trees flanking the boulevard & tracks (plus occasional lush canopy tree)
+          const palm = b % 2 === 0 ? buildPalmTree() : buildTree();
+          const s = b % 2 === 0 ? 1.05 + ((i + b) % 3) * 0.15 : 0.85 + ((i + b) % 3) * 0.12;
+          palm.scale.setScalar(s);
+          palm.position.set(side * (b % 2 === 0 ? 9.2 : 12.6), 0.16, bz + 5.5);
+          segGroup.add(palm);
         }
+      }
+
+      // Red Vice City Sports Car along the left boulevard
+      if (i % 2 === 0) {
+        const car = buildSportsCar(i % 4 === 0 ? '#dc2626' : '#ec4899');
+        car.position.set(-10.8, 0.04, -18);
+        segGroup.add(car);
+      }
+
+      // Vertical Glowing Neon Sign along the right facade
+      if (i % 2 === 0) {
+        const neonSign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.8), neonMat);
+        neonSign.position.set(11.8, 6.8, -14);
+        neonSign.rotation.y = -0.35;
+        segGroup.add(neonSign);
       }
 
       // Rounded beveled billboard overlooking tracks
@@ -683,15 +786,15 @@ export class RunnerEngine {
           map: bbTex,
           emissive: 0xffffff,
           emissiveMap: bbTex,
-          emissiveIntensity: 0.24,
-          roughness: 0.38,
+          emissiveIntensity: 0.35,
+          roughness: 0.35,
         })
       );
       bbBoard.position.set(0, 7.4, 0.17);
       bbGroup.add(bbPole, bbBacking, bbBoard);
       const bbSide = i % 2 === 0 ? -1 : 1;
-      bbGroup.position.set(bbSide * 11.4, 0.1, -16);
-      bbGroup.rotation.y = bbSide * -0.45;
+      bbGroup.position.set(bbSide * 12.6, 0.1, -24);
+      bbGroup.rotation.y = bbSide * -0.42;
       segGroup.add(bbGroup);
 
       // Station Platform Group with curved barrel-vault canopies
@@ -824,7 +927,7 @@ export class RunnerEngine {
     const bp = generateTrackSegment(segIdx, segIdx * SEGMENT_LENGTH);
     slot.tunnelGroup.visible = bp.hasTunnel;
     slot.stationGroup.visible = bp.hasStation;
-    slot.bridgeGroup.visible = bp.hasBridge;
+    slot.bridgeGroup.visible = bp.hasBridge || (this.gameState === 'title' && segIdx === 1);
 
     for (const obsBp of bp.obstacles) {
       const id = this.nextEntityId++;
@@ -912,10 +1015,19 @@ export class RunnerEngine {
     this.runnerRig.group.rotation.set(0, 0, 0);
 
     this.resetWorldObjects();
+    if (this.titleTrain) this.titleTrain.visible = false;
     this.gameState = 'playing';
     document.body.dataset.state = 'playing';
     soundEngine.unlock();
     soundEngine.startMusic();
+    if (this.characterId === 'modi') {
+      if (this.modiVoiceTimer !== null) window.clearTimeout(this.modiVoiceTimer);
+      this.modiVoiceTimer = window.setTimeout(() => {
+        if (this.gameState === 'playing') {
+          soundEngine.playModiVoice();
+        }
+      }, 3000);
+    }
     this.emitHud(true);
   }
 
@@ -962,10 +1074,16 @@ export class RunnerEngine {
     this.isCrashing = false;
     document.body.dataset.state = 'title';
     soundEngine.stopMusic();
+    if (this.modiVoiceTimer !== null) {
+      window.clearTimeout(this.modiVoiceTimer);
+      this.modiVoiceTimer = null;
+    }
+    soundEngine.stopModiVoice();
     this.runnerPhysics = createInitialRunnerPhysics();
     this.activePowerUps = { magnet: 0, jetpack: 0, sneakers: 0, multiplier: 0, shield: 0 };
     this.runnerRig.group.position.set(0, 0, 0);
     this.runnerRig.group.rotation.set(0, 0, 0);
+    if (this.titleTrain) this.titleTrain.visible = true;
     this.resetWorldObjects();
   }
 
@@ -1036,52 +1154,60 @@ export class RunnerEngine {
   }
 
   private updateEnvironmentCycle(dt: number): string {
-    let phase = 0; // 0 = day, 1 = sunset, 2 = night
-    if (this.timeOfDayMode === 'day') phase = 0;
-    else if (this.timeOfDayMode === 'sunset') phase = 1;
-    else if (this.timeOfDayMode === 'night') phase = 2;
+    let phase = 0; // 0 = Vice Sunset, 1 = Neon Night, 2 = Tropical Day
+    if (this.timeOfDayMode === 'sunset') phase = 0;
+    else if (this.timeOfDayMode === 'night') phase = 1;
+    else if (this.timeOfDayMode === 'day') phase = 2;
     else {
-      // Smooth continuous cycle based on run distance (450m per phase)
-      phase = ((this.runStats.distance / 450) % 3);
+      // Smooth continuous cycle starting on Vice Sunset at 0m (450m per phase)
+      phase = (this.runStats.distance / 450) % 3;
     }
 
-    let skyA = SKY_DAY;
-    let skyB = SKY_SUNSET;
-    let sunA = SUN_DAY;
-    let sunB = SUN_SUNSET;
+    let skyA = SKY_SUNSET;
+    let skyB = SKY_NIGHT;
+    let sunA = SUN_SUNSET;
+    let sunB = SUN_NIGHT;
+    let hemiA = HEMI_SKY_SUNSET;
+    let hemiB = HEMI_SKY_NIGHT;
     let t = 0;
-    let label = 'Daylight';
+    let label = 'Sunset Sky';
     let nightFactor = 0;
 
     if (phase < 1) {
       t = phase;
-      skyA = SKY_DAY;
-      skyB = SKY_SUNSET;
-      sunA = SUN_DAY;
-      sunB = SUN_SUNSET;
-      label = t > 0.55 ? 'Sunset' : 'Daylight';
-      nightFactor = 0;
-    } else if (phase < 2) {
-      t = phase - 1;
       skyA = SKY_SUNSET;
       skyB = SKY_NIGHT;
       sunA = SUN_SUNSET;
       sunB = SUN_NIGHT;
-      label = t > 0.45 ? 'Night' : 'Sunset';
+      hemiA = HEMI_SKY_SUNSET;
+      hemiB = HEMI_SKY_NIGHT;
+      label = t > 0.55 ? 'Neon Night' : 'Sunset Sky';
       nightFactor = t;
-    } else {
-      t = phase - 2;
+    } else if (phase < 2) {
+      t = phase - 1;
       skyA = SKY_NIGHT;
       skyB = SKY_DAY;
       sunA = SUN_NIGHT;
       sunB = SUN_DAY;
-      label = t > 0.55 ? 'Daylight' : 'Night';
+      hemiA = HEMI_SKY_NIGHT;
+      hemiB = HEMI_SKY_DAY;
+      label = t > 0.5 ? 'Tropical Day' : 'Neon Night';
       nightFactor = 1 - t;
+    } else {
+      t = phase - 2;
+      skyA = SKY_DAY;
+      skyB = SKY_SUNSET;
+      sunA = SUN_DAY;
+      sunB = SUN_SUNSET;
+      hemiA = HEMI_SKY_DAY;
+      hemiB = HEMI_SKY_SUNSET;
+      label = t > 0.45 ? 'Sunset Sky' : 'Tropical Day';
+      nightFactor = 0;
     }
 
     _tmpColor.copy(skyA).lerp(skyB, t);
     _tmpSunColor.copy(sunA).lerp(sunB, t);
-    _tmpHemiColor.copy(HEMI_SKY_DAY).lerp(HEMI_SKY_NIGHT, nightFactor);
+    _tmpHemiColor.copy(hemiA).lerp(hemiB, t);
 
     const bg = this.scene.background as THREE.Color;
     const damp = 1 - Math.exp(-4 * dt);
@@ -1089,21 +1215,26 @@ export class RunnerEngine {
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.copy(bg);
     }
+    if (this.skyDomeMat) {
+      // Darken sunset dome slightly at night while keeping rich Vice sunset vibrance
+      const skyTint = 1 - nightFactor * 0.62;
+      this.skyDomeMat.color.setRGB(skyTint, skyTint * (1 - nightFactor * 0.15), 1 - nightFactor * 0.35);
+    }
     this.sunLight.color.lerp(_tmpSunColor, damp);
     this.sunLight.intensity = THREE.MathUtils.lerp(
       this.sunLight.intensity,
-      1.8 - nightFactor * 0.9,
+      1.85 - nightFactor * 0.85,
       damp
     );
     this.hemiLight.color.lerp(_tmpHemiColor, damp);
     this.hemiLight.intensity = THREE.MathUtils.lerp(
       this.hemiLight.intensity,
-      0.85 - nightFactor * 0.35,
+      0.92 - nightFactor * 0.32,
       damp
     );
 
-    const isGta6 = this.qualityMode === 'gta6';
-    const windowGlow = (isGta6 ? 0.36 : 0.12) + nightFactor * (isGta6 ? 1.15 : 0.85);
+    const isHigh = this.qualityMode === 'high';
+    const windowGlow = (isHigh ? 0.35 : 0.15) + nightFactor * (isHigh ? 0.95 : 0.85);
     for (const mat of this.buildingMaterials) {
       mat.emissiveIntensity = windowGlow;
     }
@@ -1278,12 +1409,33 @@ export class RunnerEngine {
     this.elapsed += dt;
     this.updateParticles(dt);
 
+    // Keep sky dome anchored on camera & animate coastal helicopter patrol
+    if (this.skyDome) {
+      this.skyDome.position.set(this.camera.position.x, 0, this.camera.position.z);
+    }
+    if (this.helicopter) {
+      const rotor = this.helicopter.userData.rotor as THREE.Object3D | undefined;
+      if (rotor) rotor.rotation.y += dt * 18;
+      const isTitle = this.gameState === 'title';
+      const baseX = isTitle ? 4.8 : 11.5;
+      const ampX = isTitle ? 1.8 : 5.0;
+      this.helicopter.position.x = baseX + Math.sin(this.elapsed * 0.35) * ampX;
+      this.helicopter.position.y = (isTitle ? 14.0 : 18.2) + Math.cos(this.elapsed * 0.85) * 0.65;
+      this.helicopter.position.z = isTitle ? -38 : -48;
+      this.helicopter.rotation.z = Math.cos(this.elapsed * 0.35) * -0.12;
+      this.helicopter.rotation.y = Math.sin(this.elapsed * 0.35) * 0.25 - 0.55;
+    }
+
+    if (this.titleShowcase) {
+      this.titleShowcase.visible = this.gameState === 'title';
+    }
+
     if (this.trauma > 0) {
       this.trauma = Math.max(0, this.trauma - dt * 1.9);
     }
 
     if (this.gameState === 'title') {
-      // Live world background animation & centered hero showcase camera
+      // Live world background animation & centered hero showcase camera matching GTA 6 Vice layout
       const idleSpeed = 8.5;
       for (const slot of this.segments) {
         slot.z += idleSpeed * dt;
@@ -1293,6 +1445,14 @@ export class RunnerEngine {
           slot.z = minZ - SEGMENT_LENGTH;
         }
         slot.group.position.z = slot.z;
+      }
+      if (this.titleTrain) {
+        this.titleTrain.visible = true;
+        this.titleTrain.position.x = laneToX(1);
+        this.titleTrain.position.z += 6.0 * dt;
+        if (this.titleTrain.position.z > -12) {
+          this.titleTrain.position.z = -52;
+        }
       }
       this.updateEnvironmentCycle(dt);
       animateCharacterRig(this.runnerRig, {
@@ -1310,13 +1470,14 @@ export class RunnerEngine {
         elapsed: this.elapsed,
       });
 
-      // Frame active runner centered in 9:16 portrait focal zone facing forward-right
-      this.runnerRig.group.rotation.y = Math.PI * 0.94 + Math.sin(this.elapsed * 0.45) * 0.14;
-      const orbitX = 0.25 + Math.sin(this.elapsed * 0.4) * 0.18;
-      const orbitY = 1.92 + Math.cos(this.elapsed * 0.35) * 0.08;
-      this.camera.position.set(orbitX, orbitY, 5.25);
-      this.camera.lookAt(0, 1.32, 0);
-      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 50, 1 - Math.exp(-5 * dt));
+      // Frame active runner tall and centered on the wet steel tracks (wider FOV on narrow portrait)
+      this.runnerRig.group.rotation.y = Math.PI * 0.96 + Math.sin(this.elapsed * 0.45) * 0.1;
+      const orbitX = 0.12 + Math.sin(this.elapsed * 0.4) * 0.14;
+      const orbitY = 1.62 + Math.cos(this.elapsed * 0.35) * 0.06;
+      this.camera.position.set(orbitX, orbitY, 5.15);
+      this.camera.lookAt(0, 1.38, -8.5);
+      const targetTitleFov = this.camera.aspect < 0.78 ? 60 : 54;
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetTitleFov, 1 - Math.exp(-5 * dt));
       this.camera.updateProjectionMatrix();
       return;
     }
@@ -1599,7 +1760,7 @@ export class RunnerEngine {
       -12
     );
 
-    const baseFov = this.qualityMode === 'gta6' ? 61 : 58;
+    const baseFov = 58;
     const targetFov =
       baseFov +
       ((activeSpeed - BASE_RUN_SPEED) / Math.max(1, MAX_RUN_SPEED - BASE_RUN_SPEED)) * 8 +
@@ -1617,7 +1778,7 @@ export class RunnerEngine {
   private afterDraw(cb: () => void): void {
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
     if (!gl || typeof gl.fenceSync !== 'function') {
-      this.frameId = requestAnimationFrame(cb);
+      this.frameId = window.setTimeout(cb, 75);
       return;
     }
     const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -1626,13 +1787,13 @@ export class RunnerEngine {
       if (this.disposed) return;
       const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
       if (state === gl.UNSIGNALED) {
-        this.frameId = window.setTimeout(poll, 4);
+        this.frameId = window.setTimeout(poll, 5);
       } else {
         if (sync) gl.deleteSync(sync);
-        this.frameId = requestAnimationFrame(cb);
+        this.frameId = window.setTimeout(cb, 75);
       }
     };
-    this.frameId = window.setTimeout(poll, 4);
+    this.frameId = window.setTimeout(poll, 5);
   }
 
   private scheduleNextFrame(): void {
@@ -1650,7 +1811,11 @@ export class RunnerEngine {
     this.stepSimulation(dt);
     this.renderer.render(this.scene, this.camera);
 
-    this.frameId = requestAnimationFrame(this.tick);
+    if (this.isSoftwareGl) {
+      this.afterDraw(this.tick);
+    } else {
+      this.frameId = requestAnimationFrame(this.tick);
+    }
   };
 
   public dispose(): void {
@@ -1668,6 +1833,11 @@ export class RunnerEngine {
     window.removeEventListener('mousemove', this.onMouseMove);
     window.removeEventListener('mouseup', this.onMouseUp);
     soundEngine.stopMusic();
+    if (this.modiVoiceTimer !== null) {
+      window.clearTimeout(this.modiVoiceTimer);
+      this.modiVoiceTimer = null;
+    }
+    soundEngine.stopModiVoice();
     this.renderer.dispose();
     if (dom.parentElement === this.mountEl) {
       this.mountEl.removeChild(dom);

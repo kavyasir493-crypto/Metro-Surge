@@ -16,14 +16,12 @@ import {
   Shield,
   Sparkles,
   Trophy,
-  Tv,
   Volume2,
   X,
   Zap,
 } from 'lucide-react';
 import {
   ACHIEVEMENTS,
-  AD_VOTE_REWARD,
   CHARACTERS,
   DAILY_REWARDS,
   FREE_VOTE_BONUS_AMOUNT,
@@ -49,25 +47,18 @@ import {
   VoteIcon,
 } from './GameIcons';
 import { ActiveModalType } from './TitleScreen';
-import { AdCampaign, recordAdClick, recordAdImpression } from '../game/ads';
-import { AdminAdsPanel } from './AdminAdsPanel';
-import { RealAdView } from './RealAdView';
 
 interface ModalsProps {
   activeModal: ActiveModalType;
   save: SaveData;
   todayStr: string;
   rewardBanner: string | null;
-  liveAds: AdCampaign[];
   onClose: () => void;
-  onOpenAdminAds: () => void;
-  onBackToSettings: () => void;
   onSelectOrUnlockChar: (charId: string) => void;
   onSelectOrUnlockSkin: (charId: string, skinId: string) => void;
   onClaimDaily: () => void;
   onClaimFreeVoteBonus: () => void;
   onClaimVotePack: (packId: string) => void;
-  onClaimAdVote: (rewardVotes?: number) => void;
   onClaimMission: (missionId: string) => void;
   onUpdateSettings: (partial: Partial<SaveData['settings']>) => void;
 }
@@ -94,33 +85,21 @@ export const MetaModals: React.FC<ModalsProps> = ({
   save,
   todayStr,
   rewardBanner,
-  liveAds,
   onClose,
-  onOpenAdminAds,
-  onBackToSettings,
   onSelectOrUnlockChar,
   onSelectOrUnlockSkin,
   onClaimDaily,
   onClaimFreeVoteBonus,
   onClaimVotePack,
-  onClaimAdVote,
   onClaimMission,
   onUpdateSettings,
 }) => {
   const [inspectCharId, setInspectCharId] = useState<string>(save.selectedCharacterId);
   const [legalView, setLegalView] = useState<'none' | 'privacy' | 'terms'>('none');
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [adPhase, setAdPhase] = useState<'idle' | 'watching' | 'ready'>('idle');
-  const [adSecondsLeft, setAdSecondsLeft] = useState(3);
-  const [adCursor, setAdCursor] = useState(0);
-
-  const currentLiveAd =
-    liveAds.length > 0 ? liveAds[adCursor % liveAds.length] : null;
-  const activeAdDuration = currentLiveAd ? currentLiveAd.durationSec : 3;
-  const activeAdReward = currentLiveAd ? currentLiveAd.rewardVotes : AD_VOTE_REWARD;
 
   useEffect(() => {
-    if (activeModal !== 'rewards' && activeModal !== 'vote_store') return;
+    if (activeModal !== 'rewards') return;
     setNowMs(Date.now());
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
@@ -128,21 +107,7 @@ export const MetaModals: React.FC<ModalsProps> = ({
 
   useEffect(() => {
     setLegalView('none');
-    setAdPhase('idle');
-    setAdSecondsLeft(activeAdDuration);
   }, [activeModal]);
-
-  useEffect(() => {
-    if (adPhase !== 'watching') return;
-    if (adSecondsLeft <= 0) {
-      setAdPhase('ready');
-      return;
-    }
-    const id = window.setTimeout(() => {
-      setAdSecondsLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => window.clearTimeout(id);
-  }, [adPhase, adSecondsLeft]);
 
   if (!activeModal) return null;
 
@@ -172,10 +137,8 @@ export const MetaModals: React.FC<ModalsProps> = ({
             {activeModal === 'characters' && 'RUNNERS'}
             {activeModal === 'missions' && 'MISSIONS'}
             {activeModal === 'rewards' && 'REWARDS'}
-            {activeModal === 'vote_store' && 'VOTE STORE'}
             {activeModal === 'controls' && 'CONTROLS'}
             {activeModal === 'settings' && 'SETTINGS'}
-            {activeModal === 'admin_ads' && 'ADMIN REAL ADS'}
           </h2>
 
           <div className="flex items-center gap-3">
@@ -329,169 +292,7 @@ export const MetaModals: React.FC<ModalsProps> = ({
             </>
           )}
 
-          {/* 3. VOTE STORE (Green + Button) */}
-          {activeModal === 'vote_store' && (
-            <div className="space-y-3">
-              <p className="text-xs sm:text-sm text-sky-100">
-                Collect Vote packs or watch a short ad to unlock new runners and outfits.
-              </p>
 
-              {/* Watch Real Ad to Claim Vote Card */}
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#0f244d] to-[#081226] border-2 border-amber-400/60 shadow-lg space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/50 text-amber-300 shrink-0">
-                      <Tv className="w-6 h-6" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                        <span className="font-display font-extrabold text-sm sm:text-base text-amber-300 whitespace-nowrap">
-                          +{activeAdReward.toLocaleString()} VOTE
-                        </span>
-                        <span className="text-[10px] font-extrabold text-emerald-300 uppercase tracking-wider whitespace-nowrap">
-                          · {currentLiveAd ? 'LIVE SPONSOR AD' : 'WATCH AD'}
-                        </span>
-                      </div>
-                      <div className="text-xs font-semibold text-white">
-                        {currentLiveAd ? currentLiveAd.title : 'Sponsored Metro Reward Ad'}
-                      </div>
-                      <div className="text-[11px] text-slate-300">
-                        {currentLiveAd
-                          ? `${currentLiveAd.sponsorName} · ${currentLiveAd.durationSec}s to claim VOTE`
-                          : 'Watch a quick 3-second clip or add live sponsor ads in Admin Console'}
-                      </div>
-                    </div>
-                  </div>
-
-                  {adPhase === 'idle' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdSecondsLeft(activeAdDuration);
-                        setAdPhase('watching');
-                        if (currentLiveAd) {
-                          void recordAdImpression(currentLiveAd.id);
-                        }
-                      }}
-                      className="btn-glossy-yellow flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-slate-950 font-extrabold text-xs whitespace-nowrap cursor-pointer shrink-0"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-slate-950" />
-                      <span>Watch Ad</span>
-                    </button>
-                  )}
-
-                  {adPhase === 'watching' && (
-                    <span className="px-3.5 py-2 rounded-xl bg-slate-900 border border-amber-400/40 font-mono-num text-xs font-extrabold text-amber-300 whitespace-nowrap shrink-0">
-                      Ad · {adSecondsLeft}s
-                    </span>
-                  )}
-
-                  {adPhase === 'ready' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClaimAdVote(activeAdReward);
-                        setAdPhase('idle');
-                        if (liveAds.length > 1) {
-                          setAdCursor((c) => (c + 1) % liveAds.length);
-                        }
-                      }}
-                      className="btn-glossy-green px-4 py-2.5 rounded-xl text-white font-extrabold text-xs whitespace-nowrap cursor-pointer shrink-0"
-                    >
-                      Claim +{activeAdReward} VOTE
-                    </button>
-                  )}
-                </div>
-
-                {(adPhase === 'watching' || adPhase === 'ready') && (
-                  <div className="space-y-2.5">
-                    {currentLiveAd ? (
-                      <RealAdView
-                        ad={currentLiveAd}
-                        onSponsorClick={() => void recordAdClick(currentLiveAd.id)}
-                      />
-                    ) : (
-                      <div className="rounded-xl bg-[#040a18] border border-sky-400/30 p-3 space-y-2">
-                        <div className="flex items-center justify-between text-[11px] font-bold text-sky-200">
-                          <span>METRO SURGE SPONSORED CLIP</span>
-                          <span className="font-mono-num text-amber-300">
-                            {adSecondsLeft > 0 ? `Reward in ${adSecondsLeft}s` : 'Reward Ready!'}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                    {adPhase === 'watching' && (
-                      <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full bg-amber-400 transition-all duration-700"
-                          style={{
-                            width: `${Math.round(
-                              ((activeAdDuration - adSecondsLeft) / activeAdDuration) * 100
-                            )}%`,
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px]">
-                  <span className="text-slate-300">
-                    {liveAds.length > 0
-                      ? `${liveAds.length} live sponsor campaign${liveAds.length > 1 ? 's' : ''} active`
-                      : 'No live Admin Ads published yet'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onOpenAdminAds}
-                    className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-bold cursor-pointer whitespace-nowrap"
-                  >
-                    + Add Real Ads (Admin)
-                  </button>
-                </div>
-              </div>
-
-              {VOTE_PACKS.map((pack) => {
-                const isTimed = pack.cooldownSec > 0;
-                const locked = isTimed && !freeVoteReady;
-                return (
-                  <div
-                    key={pack.id}
-                    className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-[#081226] border border-sky-400/25"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/40 shrink-0">
-                        <VoteIcon className="w-7 h-7" />
-                      </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                          <span className="font-display font-extrabold text-sm sm:text-base text-white whitespace-nowrap">
-                            +{pack.votes.toLocaleString()} VOTE
-                          </span>
-                          {pack.badge && (
-                            <span className="text-[10px] font-extrabold text-amber-300 uppercase tracking-wider whitespace-nowrap">
-                              · {pack.badge}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs font-semibold text-sky-200">{pack.title}</div>
-                        <div className="text-[11px] text-slate-400">{pack.subtitle}</div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={locked}
-                      onClick={() => onClaimVotePack(pack.id)}
-                      className="btn-glossy-green disabled:opacity-45 px-4 py-2.5 rounded-xl text-white font-extrabold text-xs whitespace-nowrap cursor-pointer"
-                    >
-                      {locked ? formatCountdown(freeVoteRemainMs) : 'Claim VOTE'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
 
           {/* 4. REWARDS SCREEN (Left Rewards Gift Button) */}
           {activeModal === 'rewards' && (
@@ -781,23 +582,6 @@ export const MetaModals: React.FC<ModalsProps> = ({
                 </div>
               ) : (
                 <>
-                  {/* Admin Real Ads Console (Top of Settings for instant access) */}
-                  <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-[#0f244d] to-[#081226] border-2 border-amber-400/50">
-                    <div>
-                      <div className="font-bold text-sm text-amber-300">Admin Real Ads</div>
-                      <div className="text-xs text-slate-300">
-                        Add &amp; manage live banner, video &amp; AdSense ads
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onOpenAdminAds}
-                      className="btn-glossy-yellow px-4 py-2 rounded-xl text-xs font-extrabold text-slate-950 cursor-pointer whitespace-nowrap"
-                    >
-                      Add Real Ads
-                    </button>
-                  </div>
-
                   {/* Sound ON/OFF */}
                   <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#081226] border border-white/10">
                     <div>
@@ -868,19 +652,14 @@ export const MetaModals: React.FC<ModalsProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-sm text-white">Graphics Quality</span>
                       <span className="text-[11px] font-semibold text-amber-300">
-                        {save.settings.quality === 'gta6'
-                          ? 'GTA 6 Cinematic HDR'
-                          : save.settings.quality === 'high'
-                            ? 'High Shadows'
-                            : 'Battery Saver'}
+                        {save.settings.quality === 'high' ? 'High Shadows' : 'Balanced Performance'}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                       {(
                         [
                           { id: 'balanced', label: 'Balanced' },
                           { id: 'high', label: 'High' },
-                          { id: 'gta6', label: 'GTA 6' },
                         ] as { id: QualityMode; label: string }[]
                       ).map((q) => (
                         <button
@@ -889,9 +668,7 @@ export const MetaModals: React.FC<ModalsProps> = ({
                           onClick={() => onUpdateSettings({ quality: q.id })}
                           className={`py-2 px-2.5 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
                             save.settings.quality === q.id
-                              ? q.id === 'gta6'
-                                ? 'bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 text-slate-950 shadow-md'
-                                : 'bg-amber-400 text-slate-950'
+                              ? 'bg-amber-400 text-slate-950 shadow-md'
                               : 'bg-slate-800 text-slate-200'
                           }`}
                         >
@@ -989,11 +766,6 @@ export const MetaModals: React.FC<ModalsProps> = ({
               )}
             </div>
           )}
-
-          {/* 8. ADMIN REAL ADS CONSOLE */}
-          {activeModal === 'admin_ads' && (
-            <AdminAdsPanel onBackToSettings={onBackToSettings} />
-          )}
         </div>
       </div>
     </div>
@@ -1074,8 +846,6 @@ interface GameOverModalProps {
   totalVotes: number;
   isNewBest: boolean;
   language: LanguageCode;
-  bonusAd: AdCampaign | null;
-  onClaimBonusAd: (rewardVotes: number) => void;
   onRevive: () => void;
   onRestart: () => void;
   onHome: () => void;
@@ -1087,28 +857,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   totalVotes,
   isNewBest,
   language,
-  bonusAd,
-  onClaimBonusAd,
   onRevive,
   onRestart,
   onHome,
 }) => {
   const canRevive = !run.revivedUsed && totalVotes >= REVIVE_COST;
   const copy = getCopy(language);
-  const [bonusPhase, setBonusPhase] = useState<'idle' | 'watching' | 'ready' | 'claimed'>('idle');
-  const [secondsLeft, setSecondsLeft] = useState(bonusAd?.durationSec ?? 5);
-
-  useEffect(() => {
-    if (bonusPhase !== 'watching') return;
-    if (secondsLeft <= 0) {
-      setBonusPhase('ready');
-      return;
-    }
-    const id = window.setTimeout(() => {
-      setSecondsLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => window.clearTimeout(id);
-  }, [bonusPhase, secondsLeft]);
 
   return (
     <div
@@ -1162,52 +916,6 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             </div>
           </div>
         </div>
-
-        {/* Optional Post-Run Real Ad Bonus (only shown when Admin sets placement='both') */}
-        {bonusAd && bonusPhase !== 'claimed' && (
-          <div className="p-3 rounded-2xl bg-[#081226] border border-amber-400/40 space-y-2.5">
-            {bonusPhase === 'idle' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSecondsLeft(bonusAd.durationSec);
-                  setBonusPhase('watching');
-                  void recordAdImpression(bonusAd.id);
-                }}
-                className="btn-glossy-green flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-white font-extrabold text-xs cursor-pointer"
-              >
-                <Tv className="w-4 h-4" />
-                <span>Watch Sponsor Ad (+{bonusAd.rewardVotes} VOTE)</span>
-              </button>
-            )}
-
-            {(bonusPhase === 'watching' || bonusPhase === 'ready') && (
-              <>
-                <RealAdView
-                  ad={bonusAd}
-                  compact
-                  onSponsorClick={() => void recordAdClick(bonusAd.id)}
-                />
-                {bonusPhase === 'watching' ? (
-                  <div className="text-xs font-mono-num font-bold text-amber-300">
-                    Reward ready in {secondsLeft}s...
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClaimBonusAd(bonusAd.rewardVotes);
-                      setBonusPhase('claimed');
-                    }}
-                    className="btn-glossy-green w-full py-2.5 rounded-xl text-white font-extrabold text-xs cursor-pointer"
-                  >
-                    Claim +{bonusAd.rewardVotes} VOTE
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-        )}
 
         <div className="flex flex-col gap-2.5">
           {!run.revivedUsed && (
