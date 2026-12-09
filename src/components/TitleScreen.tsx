@@ -3,7 +3,6 @@ import {
   Gamepad2,
   Gift,
   Play,
-  Plus,
   Settings,
   Trophy,
   UserRound,
@@ -15,8 +14,9 @@ import {
   canClaimFreeVoteBonus,
   getClaimableMissionsCount,
 } from '../game/storage';
+import { formatCompactVotes } from '../game/rules';
 import { SaveData } from '../game/types';
-import { MetroSurgeLogo, VoteIcon } from './GameIcons';
+import { RailRushLogo, VoteIcon } from './GameIcons';
 
 export type ActiveModalType =
   | null
@@ -75,8 +75,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <span
                   data-testid="home-votes"
                   className="font-mono-num text-base sm:text-lg font-black text-amber-300 leading-none"
+                  title={`${displayedVotes.toLocaleString()} VOTE`}
                 >
-                  {displayedVotes.toLocaleString()}
+                  {formatCompactVotes(displayedVotes)}
                 </span>
                 <span className="font-display text-xs font-extrabold italic tracking-wider text-white">
                   VOTE
@@ -115,9 +116,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </div>
           </div>
 
-          {/* Centered Metro Train Logo */}
+          {/* Centered Rail Rush Logo */}
           <div className="mt-0.5 flex justify-center">
-            <MetroSurgeLogo className="w-[285px] sm:w-[325px] h-auto" />
+            <RailRushLogo className="w-[285px] sm:w-[325px] h-auto" />
           </div>
         </div>
 

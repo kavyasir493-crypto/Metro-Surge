@@ -489,7 +489,7 @@ export function buildCharacterRig(charDef: CharacterDef, skin: CharacterSkin): C
     stache.position.set(0, 0.195, -0.215);
     head.add(stache);
   } else if (charDef.accessory === 'golden_swoosh') {
-    // Donald Trump: Signature sculpted golden-blonde side-swept hair swoosh + Vice City dark sunglasses
+    // Donald Trump: Signature sculpted golden-blonde side-swept hair swoosh + dark sunglasses
     const swooshMain = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.115, 0.26, 8, 14),
       hairMat
@@ -1487,7 +1487,7 @@ export function buildSportsCar(colorHex = '#dc2626'): THREE.Group {
     emissiveIntensity: 1.3,
   });
 
-  // Low aerodynamic Vice City coupe hull
+  // Low aerodynamic sports coupe hull
   const hullGeo = new THREE.ExtrudeGeometry(createRoundedRectShape(1.92, 0.62, 0.18), {
     depth: 4.1,
     bevelEnabled: true,

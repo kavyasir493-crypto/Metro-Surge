@@ -12,6 +12,7 @@ import {
   stepRunnerPhysics,
   triggerJump,
   triggerSlide,
+  formatCompactVotes,
 } from './rules';
 import {
   applyRunToSave,
@@ -252,5 +253,20 @@ test('progression: Yogi Ji default, Vote economy, boosters, daily, free bonus, a
   assert.equal(claimRes.save.votes, votesBeforeClaim + 150);
   const dupClaim = claimMissionReward(claimRes.save, 'm_dist_500');
   assert.equal(dupClaim.ok, false);
+});
+
+test('formatCompactVotes formats numbers: <1000 as-is and >=1000 with compact k notation', () => {
+  assert.equal(formatCompactVotes(0), '0');
+  assert.equal(formatCompactVotes(350), '350');
+  assert.equal(formatCompactVotes(999), '999');
+  assert.equal(formatCompactVotes(1000), '1k');
+  assert.equal(formatCompactVotes(1050), '1.1k');
+  assert.equal(formatCompactVotes(1200), '1.2k');
+  assert.equal(formatCompactVotes(1500), '1.5k');
+  assert.equal(formatCompactVotes(9900), '9.9k');
+  assert.equal(formatCompactVotes(10000), '10k');
+  assert.equal(formatCompactVotes(12527), '12.5k');
+  assert.equal(formatCompactVotes(100000), '100k');
+  assert.equal(formatCompactVotes(1000000), '1M');
 });
 

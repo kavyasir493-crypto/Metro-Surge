@@ -31,7 +31,7 @@ export class ErrorBoundary extends React.Component<
         <div className="fixed inset-0 flex items-center justify-center p-6 bg-[#081226] text-white text-center">
           <div className="max-w-sm w-full bg-[#0b1936] border-2 border-amber-400/50 rounded-3xl p-6 space-y-4 shadow-2xl">
             <h1 className="font-display text-xl font-extrabold text-amber-300">
-              Metro Surge Paused
+              Rail Rush Paused
             </h1>
             <p className="text-xs text-slate-300 leading-relaxed">
               Something went wrong while loading this screen. Reload to continue your run.

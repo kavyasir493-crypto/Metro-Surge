@@ -575,3 +575,16 @@ interface PowerUpItemData {
 }
 
 export { SEGMENT_LENGTH };
+
+export function formatCompactVotes(val: number): string {
+  const num = Math.max(0, Math.floor(val));
+  if (num < 1000) return num.toString();
+  if (num < 1000000) {
+    const k = num / 1000;
+    const formatted = k >= 100 ? Math.floor(k).toString() : k.toFixed(1).replace(/\.0$/, '');
+    return `${formatted}k`;
+  }
+  const m = num / 1000000;
+  const formatted = m >= 100 ? Math.floor(m).toString() : m.toFixed(1).replace(/\.0$/, '');
+  return `${formatted}M`;
+}

@@ -341,29 +341,6 @@ class SoundEngine {
       this.runCompleteAudio.currentTime = 0;
     }
   }
-
-  private modiVoiceAudio: HTMLAudioElement | null = null;
-
-  public playModiVoice(): void {
-    if (!this.sfxEnabled) return;
-    try {
-      if (!this.modiVoiceAudio) {
-        this.modiVoiceAudio = new Audio('/assets/aistudio/modi_sound.mp3');
-      }
-      this.modiVoiceAudio.volume = Math.max(0, Math.min(1, this.volume));
-      this.modiVoiceAudio.currentTime = 0;
-      this.modiVoiceAudio.play().catch(() => {});
-    } catch {
-      // Audio autoplay policy fallback
-    }
-  }
-
-  public stopModiVoice(): void {
-    if (this.modiVoiceAudio) {
-      this.modiVoiceAudio.pause();
-      this.modiVoiceAudio.currentTime = 0;
-    }
-  }
 }
 
 export const soundEngine = new SoundEngine();

@@ -35,6 +35,7 @@ import {
   canClaimDailyReward,
   canClaimFreeVoteBonus,
 } from '../game/storage';
+import { formatCompactVotes } from '../game/rules';
 import {
   LanguageCode,
   QualityMode,
@@ -144,7 +145,9 @@ export const MetaModals: React.FC<ModalsProps> = ({
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5 bg-[#0b1936] border border-amber-400/40 rounded-xl px-2.5 py-1 font-mono-num text-xs sm:text-sm font-extrabold text-amber-300">
               <VoteIcon className="w-4 h-4" />
-              <span>{save.votes.toLocaleString()} VOTE</span>
+              <span title={`${save.votes.toLocaleString()} VOTE`}>
+                {formatCompactVotes(save.votes)} VOTE
+              </span>
             </div>
             <button
               type="button"
@@ -226,7 +229,7 @@ export const MetaModals: React.FC<ModalsProps> = ({
                           className="btn-glossy-yellow disabled:opacity-45 w-full flex items-center justify-center gap-1 py-1.5 rounded-xl text-slate-950 text-xs font-extrabold cursor-pointer"
                         >
                           <Lock className="w-3 h-3" />
-                          <span>{ch.cost} VOTE</span>
+                          <span>{formatCompactVotes(ch.cost)} VOTE</span>
                         </button>
                       )}
                     </div>
@@ -279,7 +282,7 @@ export const MetaModals: React.FC<ModalsProps> = ({
                           <span>{sk.name}</span>
                           {!skinOwned && (
                             <span className="font-mono-num text-amber-300">
-                              {sk.cost} VOTE
+                              {formatCompactVotes(sk.cost)} VOTE
                             </span>
                           )}
                           {skinEquipped && <Check className="w-3.5 h-3.5 text-amber-300" />}
@@ -567,14 +570,14 @@ export const MetaModals: React.FC<ModalsProps> = ({
                   </div>
                   {legalView === 'privacy' ? (
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Metro Surge — City Rail Runner stores your Vote balance, unlocked runners,
+                      Rail Rush — City Express Runner stores your Vote balance, unlocked runners,
                       high scores, and settings locally in your device browser storage. No personal
                       data, contacts, or tracking telemetry are collected or transmitted to external
                       servers.
                     </p>
                   ) : (
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Metro Surge — City Rail Runner is an original interactive arcade runner game
+                      Rail Rush — City Express Runner is an original interactive arcade runner game
                       provided for entertainment. All in-game Vote points, outfits, and power-ups
                       are virtual game progression items with no real-world monetary value.
                     </p>

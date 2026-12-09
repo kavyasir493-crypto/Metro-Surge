@@ -22,70 +22,63 @@ export function createTrackBedTexture(anisotropy: number): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // Rich wet stone ballast with subtle Vice sunset bounce sheen
+  // Clean high-speed modern dark ballast
   const bgGrad = ctx.createLinearGradient(0, 0, 512, 0);
-  bgGrad.addColorStop(0, '#2a2438');
-  bgGrad.addColorStop(0.5, '#332d42');
-  bgGrad.addColorStop(1, '#262335');
+  bgGrad.addColorStop(0, '#111827');
+  bgGrad.addColorStop(0.5, '#1f2937');
+  bgGrad.addColorStop(1, '#0f172a');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle wet gravel speckles + glossy sunset puddle sheen
-  for (let i = 0; i < 4200; i++) {
+  // Modern gravel ballast texture
+  for (let i = 0; i < 4000; i++) {
     const x = (i * 73) % 512;
     const y = (i * 197) % 512;
-    const shade = 34 + (i % 38);
-    ctx.fillStyle = i % 9 === 0 ? 'rgba(236, 118, 160, 0.22)' : `rgb(${shade}, ${shade + 2}, ${shade + 12})`;
+    const shade = 28 + (i % 35);
+    ctx.fillStyle = i % 11 === 0 ? 'rgba(56, 189, 248, 0.16)' : `rgb(${shade}, ${shade + 4}, ${shade + 12})`;
     ctx.fillRect(x, y, 3, 3);
-  }
-
-  // Soft wet sunset water puddles between tracks
-  for (const [px, py, rx, ry, col] of [
-    [110, 140, 48, 95, 'rgba(255, 168, 110, 0.16)'],
-    [402, 320, 44, 110, 'rgba(244, 114, 182, 0.16)'],
-    [256, 410, 34, 70, 'rgba(56, 189, 248, 0.14)'],
-  ] as [number, number, number, number, string][]) {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   // Three railway tracks evenly spaced across the 11.4m wide corridor
   const trackCenters = [256 - 146, 256, 256 + 146];
 
   for (const cx of trackCenters) {
-    // Deep wet track bed groove
-    ctx.fillStyle = 'rgba(12, 14, 26, 0.62)';
+    // High-speed rail track bed groove
+    ctx.fillStyle = 'rgba(8, 14, 28, 0.75)';
     ctx.fillRect(cx - 58, 0, 116, 512);
 
-    // Rich timber wooden sleepers with warm sunlit wood highlight
+    // Modern pre-stressed concrete sleepers with steel clips
     for (let y = 0; y < 512; y += 32) {
-      ctx.fillStyle = '#472c1d';
+      ctx.fillStyle = '#334155';
       ctx.fillRect(cx - 50, y + 4, 100, 15);
-      ctx.fillStyle = '#7c4e32';
-      ctx.fillRect(cx - 50, y + 4, 100, 5);
-      ctx.fillStyle = '#a36843';
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(cx - 50, y + 4, 100, 4);
+      ctx.fillStyle = '#64748b';
       ctx.fillRect(cx - 46, y + 5, 92, 2);
+
+      // Silver tie clips
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(cx - 36, y + 6, 8, 11);
+      ctx.fillRect(cx + 28, y + 6, 8, 11);
     }
 
-    // Polished chrome steel rails with warm sunset reflection
+    // Polished high-speed chrome steel rails
     for (const railOffset of [-32, 32]) {
-      ctx.fillStyle = '#475569';
+      ctx.fillStyle = '#1e293b';
       ctx.fillRect(cx + railOffset - 6, 0, 12, 512);
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(cx + railOffset - 3, 0, 6, 512);
-      ctx.fillStyle = '#fde68a';
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(cx + railOffset - 1, 0, 2, 512);
     }
   }
 
-  // Side concrete curb stripes with weathered GTA hazard blocks
-  ctx.fillStyle = '#475569';
+  // High-visibility side platform warning borders
+  ctx.fillStyle = '#334155';
   ctx.fillRect(0, 0, 24, 512);
   ctx.fillRect(488, 0, 24, 512);
   for (let y = 0; y < 512; y += 64) {
-    ctx.fillStyle = (y / 64) % 2 === 0 ? '#eab308' : '#334155';
+    ctx.fillStyle = (y / 64) % 2 === 0 ? '#facc15' : '#0f172a';
     ctx.fillRect(15, y + 4, 7, 56);
     ctx.fillRect(490, y + 4, 7, 56);
   }
@@ -93,46 +86,47 @@ export function createTrackBedTexture(anisotropy: number): THREE.CanvasTexture {
   return finalizeColorTexture(canvas, anisotropy, 1, 4);
 }
 
-export function createSunsetSkyTexture(): THREE.CanvasTexture {
+export function createModernSkyTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  // Twilight sunset vertical gradient
+  // Vibrant daylight atmospheric sky gradient
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0.0, '#1a1446'); // Deep violet zenith
-  grad.addColorStop(0.24, '#4b237a'); // Neon purple upper sky
-  grad.addColorStop(0.42, '#b83280'); // Hot magenta clouds
-  grad.addColorStop(0.55, '#f47269'); // Warm coral pink
-  grad.addColorStop(0.66, '#fbbf64'); // Golden sunset horizon
-  grad.addColorStop(0.75, '#ffd79a'); // Horizon haze
-  grad.addColorStop(1.0, '#2a1c3f'); // Lower ground bounce
+  grad.addColorStop(0.0, '#0284c7'); // Deep azure sky zenith
+  grad.addColorStop(0.28, '#0ea5e9'); // Clear bright sky
+  grad.addColorStop(0.52, '#38bdf8'); // Soft cyan mid-sky
+  grad.addColorStop(0.72, '#7dd3fc'); // Lower sky haze
+  grad.addColorStop(0.88, '#bae6fd'); // Sunlit horizon mist
+  grad.addColorStop(1.0, '#e0f2fe'); // Crisp horizon base
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Soft sunlit cirrus & dusk clouds across mid-sky
-  for (let i = 0; i < 28; i++) {
-    const cx = (i * 89 + 40) % 512;
-    const cy = 155 + ((i * 37) % 155);
-    const rx = 60 + (i % 5) * 28;
-    const ry = 10 + (i % 4) * 5;
+  // Soft sunlit cumulus clouds
+  for (let i = 0; i < 32; i++) {
+    const cx = (i * 97 + 30) % 512;
+    const cy = 110 + ((i * 41) % 170);
+    const rx = 55 + (i % 5) * 32;
+    const ry = 14 + (i % 4) * 7;
     const cloudGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
-    cloudGrad.addColorStop(0, i % 2 === 0 ? 'rgba(255, 200, 175, 0.35)' : 'rgba(244, 114, 182, 0.32)');
-    cloudGrad.addColorStop(1, 'rgba(255, 160, 140, 0)');
+    cloudGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+    cloudGrad.addColorStop(0.5, 'rgba(240, 249, 255, 0.45)');
+    cloudGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
     ctx.fillStyle = cloudGrad;
     ctx.beginPath();
     ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Glowing sunset disc near horizon center-back
-  const sunGrad = ctx.createRadialGradient(256, 315, 6, 256, 315, 115);
-  sunGrad.addColorStop(0, 'rgba(255, 248, 214, 0.95)');
-  sunGrad.addColorStop(0.32, 'rgba(253, 186, 116, 0.58)');
-  sunGrad.addColorStop(1, 'rgba(244, 114, 182, 0)');
+  // Brilliant sun disc in upper right
+  const sunGrad = ctx.createRadialGradient(380, 110, 8, 380, 110, 95);
+  sunGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+  sunGrad.addColorStop(0.2, 'rgba(254, 240, 138, 0.85)');
+  sunGrad.addColorStop(0.5, 'rgba(186, 230, 253, 0.35)');
+  sunGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
   ctx.fillStyle = sunGrad;
-  ctx.fillRect(100, 190, 312, 240);
+  ctx.fillRect(260, 0, 240, 220);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -144,9 +138,9 @@ export function createSunsetSkyTexture(): THREE.CanvasTexture {
 
 export function createNeonSignTexture(
   anisotropy: number,
-  topWord = 'METRO',
-  bottomWord = 'SURGE',
-  glowColor = '#ec4899'
+  topWord = 'RAIL',
+  bottomWord = 'RUSH',
+  glowColor = '#38bdf8'
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
