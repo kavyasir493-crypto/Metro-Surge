@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUp,
   Check,
+  Clapperboard,
   Clock,
   FileText,
   Flame,
@@ -62,6 +63,7 @@ interface ModalsProps {
   onClaimVotePack: (packId: string) => void;
   onClaimMission: (missionId: string) => void;
   onUpdateSettings: (partial: Partial<SaveData['settings']>) => void;
+  onOpenWatchAdModal?: () => void;
 }
 
 function formatCountdown(msRemaining: number): string {
@@ -94,6 +96,7 @@ export const MetaModals: React.FC<ModalsProps> = ({
   onClaimVotePack,
   onClaimMission,
   onUpdateSettings,
+  onOpenWatchAdModal,
 }) => {
   const [inspectCharId, setInspectCharId] = useState<string>(save.selectedCharacterId);
   const [legalView, setLegalView] = useState<'none' | 'privacy' | 'terms'>('none');
@@ -300,6 +303,37 @@ export const MetaModals: React.FC<ModalsProps> = ({
           {/* 4. REWARDS SCREEN (Left Rewards Gift Button) */}
           {activeModal === 'rewards' && (
             <div className="space-y-5">
+              {/* Start.io Rewarded Video Feature Card */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[#081226] border-2 border-amber-400/50 shadow-[0_4px_16px_rgba(245,158,11,0.2)]">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-center w-11 h-11 rounded-2xl bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0">
+                    <Clapperboard className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-display font-extrabold text-sm text-white">
+                        Start.io Rewarded Video
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-[10px] font-black uppercase">
+                        +100 Coins
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-300 mt-0.5">
+                      Watch 1 complete video = Earn 100 Coins / Votes
+                    </div>
+                  </div>
+                </div>
+                {onOpenWatchAdModal && (
+                  <button
+                    type="button"
+                    onClick={onOpenWatchAdModal}
+                    className="btn-glossy-play px-4 py-2.5 rounded-xl text-slate-950 font-display font-black text-xs whitespace-nowrap cursor-pointer uppercase shadow"
+                  >
+                    WATCH VIDEO & EARN COINS
+                  </button>
+                )}
+              </div>
+
               {/* Free Timed Vote Drop */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[#081226] border-2 border-emerald-400/40">
                 <div className="flex items-center gap-3">
@@ -852,6 +886,7 @@ interface GameOverModalProps {
   onRevive: () => void;
   onRestart: () => void;
   onHome: () => void;
+  onWatchAd?: () => void;
 }
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
@@ -863,6 +898,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onRevive,
   onRestart,
   onHome,
+  onWatchAd,
 }) => {
   const canRevive = !run.revivedUsed && totalVotes >= REVIVE_COST;
   const copy = getCopy(language);
@@ -932,6 +968,18 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <span>
                 {copy.revive} ({REVIVE_COST} VOTE)
               </span>
+            </button>
+          )}
+
+          {onWatchAd && (
+            <button
+              type="button"
+              data-testid="gameover-watch-ad-btn"
+              onClick={onWatchAd}
+              className="btn-glossy-play flex items-center justify-center gap-2 w-full py-3 rounded-2xl text-slate-950 font-display font-black text-sm cursor-pointer uppercase shadow"
+            >
+              <Clapperboard className="w-4 h-4 fill-slate-950" />
+              <span>WATCH VIDEO & EARN COINS (+100)</span>
             </button>
           )}
 

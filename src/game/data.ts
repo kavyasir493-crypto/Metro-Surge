@@ -64,7 +64,7 @@ export const CHARACTERS: CharacterDef[] = [
     name: 'Modi Ji',
     title: 'Metro Trailblazer',
     bio: 'Leads high-speed rail sprints in a crisp tailored kurta, silver beard, and signature sleeveless vest.',
-    cost: 400,
+    cost: 25000,
     accessory: 'glasses_beard',
     backpackStyle: 'kurta_vest',
     skins: [
@@ -108,7 +108,7 @@ export const CHARACTERS: CharacterDef[] = [
     name: 'Rahul Gandhi',
     title: 'Bharat Rail Sprinter',
     bio: 'Races along the metro tracks in his signature crisp white polo tee, dark trim beard, and sporty sneakers.',
-    cost: 700,
+    cost: 20000,
     accessory: 'short_beard',
     backpackStyle: 'casual_tee',
     skins: [
@@ -152,7 +152,7 @@ export const CHARACTERS: CharacterDef[] = [
     name: 'Donald Trump',
     title: 'Skyline Express Tycoon',
     bio: 'Blazes across city railways in a sharp navy power suit, crimson tie, and golden swept hair.',
-    cost: 1000,
+    cost: 30000,
     accessory: 'golden_swoosh',
     backpackStyle: 'power_suit',
     skins: [

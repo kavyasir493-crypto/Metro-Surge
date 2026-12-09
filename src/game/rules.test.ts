@@ -27,7 +27,7 @@ import {
   unlockOrSelectSkin,
   upgradePowerUp,
 } from './storage';
-import { createDefaultSaveData } from './data';
+import { CHARACTERS, createDefaultSaveData } from './data';
 import { ActivePowerUpsState, ObstacleBox } from './types';
 
 function emptyPowerUps(): ActivePowerUpsState {
@@ -162,15 +162,15 @@ test('procedural track generator always leaves at least 1 passable lane per wave
 });
 
 test('progression: Yogi Ji default, Vote economy, boosters, daily, free bonus, and claimable missions', () => {
-  let save = { ...createDefaultSaveData(), votes: 1500 };
+  let save = { ...createDefaultSaveData(), votes: 35000 };
   assert.equal(save.selectedCharacterId, 'yogi');
   assert.ok(save.unlockedCharacters.includes('yogi'));
 
-  // Unlock Modi Ji (cost 400)
+  // Unlock Modi Ji (cost 25000)
   const modiRes = unlockOrSelectCharacter(save, 'modi');
   assert.equal(modiRes.ok, true);
   save = modiRes.save;
-  assert.equal(save.votes, 1100);
+  assert.equal(save.votes, 10000);
   assert.equal(save.selectedCharacterId, 'modi');
 
   // Switch back to Yogi Ji
@@ -183,7 +183,7 @@ test('progression: Yogi Ji default, Vote economy, boosters, daily, free bonus, a
   const skinRes = unlockOrSelectSkin(save, 'yogi', 'ivory_shawl');
   assert.equal(skinRes.ok, true);
   save = skinRes.save;
-  assert.equal(save.votes, 800);
+  assert.equal(save.votes, 9700);
   assert.equal(save.selectedSkinByChar.yogi, 'ivory_shawl');
 
   // Upgrade Magnet to level 2 (cost 200)
@@ -191,7 +191,7 @@ test('progression: Yogi Ji default, Vote economy, boosters, daily, free bonus, a
   assert.equal(upgRes.ok, true);
   save = upgRes.save;
   assert.equal(save.powerUpLevels.magnet, 2);
-  assert.equal(save.votes, 600);
+  assert.equal(save.votes, 9500);
 
   // Buy and consume start booster
   const boosterRes = buyBooster(save, 'shield_start');
@@ -266,7 +266,23 @@ test('formatCompactVotes formats numbers: <1000 as-is and >=1000 with compact k 
   assert.equal(formatCompactVotes(9900), '9.9k');
   assert.equal(formatCompactVotes(10000), '10k');
   assert.equal(formatCompactVotes(12527), '12.5k');
+  assert.equal(formatCompactVotes(20000), '20k');
+  assert.equal(formatCompactVotes(25000), '25k');
+  assert.equal(formatCompactVotes(30000), '30k');
   assert.equal(formatCompactVotes(100000), '100k');
   assert.equal(formatCompactVotes(1000000), '1M');
 });
+
+test('runner unlock prices: Modi 25k, Donald Trump 30k, Rahul 20k, Yogi free', () => {
+  const yogi = CHARACTERS.find((c) => c.id === 'yogi');
+  const modi = CHARACTERS.find((c) => c.id === 'modi');
+  const rahul = CHARACTERS.find((c) => c.id === 'rahul');
+  const trump = CHARACTERS.find((c) => c.id === 'trump');
+
+  assert.equal(yogi?.cost, 0);
+  assert.equal(modi?.cost, 25000);
+  assert.equal(rahul?.cost, 20000);
+  assert.equal(trump?.cost, 30000);
+});
+
 

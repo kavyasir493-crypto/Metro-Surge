@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Clapperboard,
   Gamepad2,
   Gift,
   Play,
@@ -24,7 +25,8 @@ export type ActiveModalType =
   | 'missions'
   | 'rewards'
   | 'controls'
-  | 'settings';
+  | 'settings'
+  | 'watchAd';
 
 interface TitleScreenProps {
   save: SaveData;
@@ -122,13 +124,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
         </div>
 
-        {/* Middle Stage: Left Rewards Button + Clear Center for 3D Runner */}
-        <div className="relative flex-1 flex items-center justify-start">
+        {/* Middle Stage: Left Quick Actions (Rewards + Watch Ad) + Clear Center for 3D Runner */}
+        <div className="relative flex-1 flex flex-col items-start justify-center gap-2.5">
           <button
             type="button"
             onClick={() => onOpenModal('rewards')}
             aria-label={copy.rewards}
-            className="pointer-events-auto relative btn-glossy-orange flex flex-col items-center justify-center gap-1 w-[68px] py-2.5 rounded-2xl border-2 border-amber-200/75 text-white cursor-pointer"
+            className="pointer-events-auto relative btn-glossy-orange flex flex-col items-center justify-center gap-1 w-[72px] py-2.5 rounded-2xl border-2 border-amber-200/75 text-white cursor-pointer"
           >
             {rewardsBadgeActive && (
               <span
@@ -138,9 +140,25 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 !
               </span>
             )}
-            <Gift className="w-7 h-7 text-amber-200 drop-shadow" />
-            <span className="font-display text-[11px] font-extrabold tracking-wide leading-none">
+            <Gift className="w-6 h-6 text-amber-200 drop-shadow" />
+            <span className="font-display text-[10px] font-extrabold tracking-wide leading-none uppercase">
               {copy.rewards}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="title-watch-ad-btn"
+            onClick={() => onOpenModal('watchAd')}
+            aria-label="Watch Video and Earn Coins"
+            className="pointer-events-auto relative btn-glossy-play flex flex-col items-center justify-center gap-1 w-[72px] py-2 rounded-2xl border-2 border-amber-200/85 text-slate-950 cursor-pointer shadow-[0_4px_16px_rgba(245,158,11,0.45)]"
+          >
+            <span className="absolute -top-2 -right-1 px-1.5 py-0.5 rounded-full bg-emerald-600 border border-white text-[9px] font-black text-white leading-none shadow">
+              +100
+            </span>
+            <Clapperboard className="w-6 h-6 text-slate-950 drop-shadow" />
+            <span className="font-display text-[9px] font-black tracking-tight leading-tight uppercase text-center px-0.5">
+              WATCH AD
             </span>
           </button>
         </div>

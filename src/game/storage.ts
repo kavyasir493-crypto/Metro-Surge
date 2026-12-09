@@ -521,3 +521,30 @@ export function applyRunToSave(
     newlyClaimedAchievements,
   };
 }
+
+export function awardRewardedVideoCoins(
+  save: SaveData,
+  amount: number,
+  txNonce: string
+): { save: SaveData; ok: boolean; votesAdded: number; reason?: string } {
+  if (!txNonce || typeof txNonce !== 'string' || txNonce.trim() === '') {
+    return { save, ok: false, votesAdded: 0, reason: 'Invalid transaction nonce' };
+  }
+  if (amount <= 0) {
+    return { save, ok: false, votesAdded: 0, reason: 'Reward amount must be greater than zero' };
+  }
+  const nextVotes = save.votes + amount;
+  const nextTotal = save.totalVotes + amount;
+  const updatedSave: SaveData = {
+    ...save,
+    votes: nextVotes,
+    totalVotes: nextTotal,
+  };
+  persistSaveData(updatedSave);
+  return {
+    save: updatedSave,
+    ok: true,
+    votesAdded: amount,
+  };
+}
+

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameHUD } from './components/GameHUD';
 import { GameOverModal, MetaModals, PauseModal } from './components/Modals';
+import { RewardedVideoModal } from './components/RewardedVideoModal';
 import { ActiveModalType, TitleScreen } from './components/TitleScreen';
 import { RunnerEngine } from './game/RunnerEngine';
 import { soundEngine } from './game/audio';
@@ -8,6 +9,7 @@ import { REVIVE_COST } from './game/data';
 import { BASE_RUN_SPEED } from './game/rules';
 import {
   applyRunToSave,
+  awardRewardedVideoCoins,
   claimDailyReward,
   claimFreeVoteBonus,
   claimMissionReward,
@@ -55,6 +57,7 @@ export default function App() {
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
   const [lastRun, setLastRun] = useState<RunStats | null>(null);
   const [isNewBest, setIsNewBest] = useState(false);
+  const [isAdModalOpen, setIsAdModalOpen] = useState(false);
 
   const todayStr = useMemo(() => getTodayDateString(), []);
 
@@ -308,6 +311,18 @@ export default function App() {
     [showRewardFlash, updateSave]
   );
 
+  const handleClaimAdReward = useCallback(
+    (coinsEarned: number, txNonce: string) => {
+      soundEngine.playPowerUp('multiplier');
+      const res = awardRewardedVideoCoins(saveRef.current, coinsEarned, txNonce);
+      if (res.ok) {
+        updateSave(res.save);
+        showRewardFlash(`Video Reward Claimed: +${coinsEarned} Coins!`);
+      }
+    },
+    [showRewardFlash, updateSave]
+  );
+
   const handleRevive = useCallback(() => {
     soundEngine.stopRunCompleteAudio();
     if (saveRef.current.votes < REVIVE_COST || !engineRef.current) return;
@@ -340,7 +355,11 @@ export default function App() {
           onOpenModal={(m) => {
             soundEngine.playUiClick();
             setRewardBanner(null);
-            setActiveModal(m);
+            if (m === 'watchAd') {
+              setIsAdModalOpen(true);
+            } else {
+              setActiveModal(m);
+            }
           }}
         />
       )}
@@ -357,7 +376,7 @@ export default function App() {
       )}
 
       {/* Meta Progression Modals */}
-      {gameState === 'title' && activeModal && (
+      {gameState === 'title' && activeModal && activeModal !== 'watchAd' && (
         <MetaModals
           activeModal={activeModal}
           save={save}
@@ -373,6 +392,7 @@ export default function App() {
           onClaimFreeVoteBonus={handleClaimFreeVoteBonus}
           onClaimVotePack={handleClaimVotePack}
           onClaimMission={handleClaimMission}
+          onOpenWatchAdModal={() => setIsAdModalOpen(true)}
           onUpdateSettings={(partial) =>
             updateSave({
               ...saveRef.current,
@@ -405,8 +425,23 @@ export default function App() {
           onRevive={handleRevive}
           onRestart={handleStart}
           onHome={handleHome}
+          onWatchAd={() => setIsAdModalOpen(true)}
         />
       )}
+
+      {/* Start.io Rewarded Video Modal */}
+      <RewardedVideoModal
+        isOpen={isAdModalOpen || activeModal === 'watchAd'}
+        onClose={() => {
+          soundEngine.playUiClick();
+          setIsAdModalOpen(false);
+          if (activeModal === 'watchAd') setActiveModal(null);
+        }}
+        currentCoins={save.votes}
+        onRewardClaimed={handleClaimAdReward}
+        onPlaySuccessAudio={() => soundEngine.playPowerUp('multiplier')}
+        onPlayClickAudio={() => soundEngine.playUiClick()}
+      />
     </div>
   );
 }

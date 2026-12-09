@@ -1,0 +1,7 @@
+<resources>
+    <color name="bg_dark">#081226</color>
+    <color name="gold_accent">#FACC15</color>
+    <color name="cyan_accent">#38BDF8</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
