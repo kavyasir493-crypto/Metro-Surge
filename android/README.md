@@ -28,22 +28,21 @@ This is the official native Android Studio project wrapping your **Rail Rush —
 
 ---
 
-## 3. How to Configure Your Start.io App ID
+## 3. Start.io App ID Configuration
 
-1. Open `android/app/src/main/res/values/strings.xml`:
+Your Start.io App ID (`204819572`) is already configured in `android/app/src/main/res/values/strings.xml`:
    ```xml
    <resources>
        <string name="app_name">Rail Rush — City Express Runner</string>
        
-       <!-- REPLACE WITH YOUR ACTUAL START.IO APP ID -->
-       <string name="startio_app_id">YOUR_STARTIO_APP_ID</string>
+       <!-- Start.io Application ID -->
+       <string name="startio_app_id">204819572</string>
        
        <!-- YOUR GAME WEBSITE URL -->
-       <string name="game_url">https://ais-pre-khouenu4gdvmeidfkumrnm-968248509324.asia-northeast1.run.app</string>
+       <string name="game_url">https://metro-surge-gsv2.vercel.app/</string>
    </resources>
    ```
-2. Replace `YOUR_STARTIO_APP_ID` with your numeric Start.io Application ID from your Start.io Developer Portal.
-3. Replace `game_url` with your production game URL (or keep the AI Studio deployment URL).
+You can update `game_url` if you publish the web app to a custom domain.
 
 ---
 

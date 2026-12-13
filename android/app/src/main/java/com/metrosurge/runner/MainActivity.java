@@ -64,32 +64,22 @@ public class MainActivity extends AppCompatActivity implements StartIoBridge.Bri
         webView = findViewById(R.id.game_webview);
         loadingSpinner = findViewById(R.id.loading_spinner);
 
-        // 1. Initialize Start.io SDK
-        initStartIoSdk();
-
-        // 2. Setup WebView and JavaScript bridge
+        // 1. Setup WebView and JavaScript bridge
         setupWebView();
 
-        // 3. Pre-load the first Start.io Rewarded Video
-        loadRewardedVideo();
+        // 2. Initialize Start.io SDK (pre-loads first Rewarded Video once init callback fires)
+        initStartIoSdk();
     }
 
     /**
-     * Initializes the official Start.io Android SDK.
+     * Initializes the official Start.io Android SDK v5.1.0.
      * Enforces ONLY Rewarded Video Ads by explicitly disabling Return ads and Splash ads.
      */
     private void initStartIoSdk() {
         String appId = getString(R.string.startio_app_id);
         Log.i(TAG, "Initializing Start.io SDK with App ID: " + appId);
 
-        // Start.io SDK Initialization (third parameter is testAds: false for production)
-        StartAppSDK.init(this, appId, false);
-
-        // Enforce user policy: ONLY Rewarded Video Ads
-        // Disable Return Ads
-        StartAppSDK.enableReturnAds(false);
-
-        // Disable Splash Ads
+        // Disable Splash Ads (Rewarded Video ONLY)
         StartAppAd.disableSplash();
 
         // Instantiate Rewarded Video ad
@@ -103,6 +93,18 @@ public class MainActivity extends AppCompatActivity implements StartIoBridge.Bri
                 isVideoCompleted = true;
             }
         });
+
+        // Ensure real production ads only (no test ads)
+        StartAppSDK.setTestAdsEnabled(false);
+
+        // Modern Start.io SDK 5.x initialization with callback
+        StartAppSDK.initParams(this, appId)
+                .setReturnAdsEnabled(false)
+                .setCallback(() -> {
+                    Log.i(TAG, "Start.io SDK initialization complete. Pre-loading Rewarded Video...");
+                    loadRewardedVideo();
+                })
+                .init();
     }
 
     /**
@@ -231,6 +233,8 @@ public class MainActivity extends AppCompatActivity implements StartIoBridge.Bri
                     @Override
                     public void onFailedToReceiveAd(Ad ad) {
                         isAdLoading = false;
+                        String err = (ad != null && ad.getErrorMessage() != null) ? ad.getErrorMessage() : "Unknown error";
+                        Log.w(TAG, "Rewarded video failed to load during showRewardedVideo: " + err);
                         notifyWebVideoFailed(requestNonce, "Video ad is not available right now. Please try again later.");
                         currentRequestNonce = null;
                     }

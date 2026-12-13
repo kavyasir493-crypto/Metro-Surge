@@ -227,13 +227,13 @@ export const RewardedVideoModal: React.FC<RewardedVideoModalProps> = ({
               </div>
 
               {!isNativeBridge && (
-                <div className="p-3 rounded-xl bg-slate-900/90 border border-sky-400/30 text-left space-y-1.5">
+                <div className="p-3.5 rounded-xl bg-slate-900/90 border border-sky-400/30 text-left space-y-1.5">
                   <div className="flex items-center gap-1.5 text-sky-300 text-xs font-bold">
                     <Smartphone className="w-4 h-4 shrink-0" />
                     <span>Android APK Required for Live Start.io Ads</span>
                   </div>
                   <p className="text-[11px] text-slate-300 leading-normal">
-                    Start.io Rewarded Video ads run on Android devices via the official Start.io Android SDK. When run inside the custom Android WebView APK, real video ads will load and reward you automatically.
+                    Start.io Rewarded Video is a <strong>native Android SDK</strong>. Real Start.io video ads play automatically inside the Android APK built from the <code>/android</code> project.
                   </p>
                 </div>
               )}
